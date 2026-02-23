@@ -1,0 +1,1474 @@
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import {
+  Bell,
+  User,
+  ChevronDown,
+  MapPin,
+  ArrowRight,
+  ArrowLeft,
+  TrendingUp,
+  Briefcase,
+  FileText,
+  Calendar,
+  Sparkles,
+  ChevronRight,
+  ExternalLink,
+  Check,
+  Filter as FilterIcon,
+  Search as SearchIcon,
+  RotateCcw,
+  Settings,
+  LogOut,
+  Mail,
+  Heart,
+  Bookmark,
+  PlayCircle,
+  Play,
+  Video,
+  ShieldCheck,
+  Target,
+  Download,
+  MessageSquare,
+  Handshake,
+  Send,
+  Shield,
+  Eye,
+  ArrowUpRight,
+  Layers,
+  Globe,
+  Info,
+  Lightbulb,
+  Zap,
+  CheckCircle2,
+  Building2,
+  Trophy,
+  Activity,
+  Camera,
+  X,
+  Lock
+} from 'lucide-react';
+import { SECTORS, INVESTMENT_TYPES, PROVINCES } from './constants';
+import ProfileView from './components/ProfileView';
+import { listingService } from '../../services/listingService';
+import { conversationService } from '../../services/conversationService';
+import { userService } from '../../services/userService';
+import { Opportunity, FilterState, Sector, InvestmentType, RiskLevel } from './types';
+import { API_BASE_URL } from '../../services/api';
+import { notificationService } from '../../services/notificationService';
+import { meetingService } from '../../services/meetingService';
+import { formatCurrency } from '../../utils/formatCurrency';
+
+// Detail Components
+import { OverviewTab } from './components/details/OverviewTab';
+import { FinancialsTab } from './components/details/FinancialsTab';
+import { MediaDocsTab } from './components/details/MediaDocsTab';
+import { LocationTab } from './components/details/LocationTab';
+import { getCoordinatesForLocation } from '../../utils/districtCoordinates';
+
+type ViewType = 'dashboard' | 'profile' | 'settings';
+
+const InvestorDashboard: React.FC = () => {
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    sectors: [],
+    type: 'All',
+    location: 'All'
+  });
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
+  const [activeView, setActiveView] = useState<ViewType>('dashboard');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
+  const [isSectorDropdownOpen, setIsSectorDropdownOpen] = useState(false);
+  const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+  const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+
+  const sectorDropdownRef = useRef<HTMLDivElement>(null);
+  const typeDropdownRef = useRef<HTMLDivElement>(null);
+  const locationDropdownRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const [user, setUser] = useState<any>(null);
+  const [investments, setInvestments] = useState<any[]>([]);
+  const [meetings, setMeetings] = useState<any[]>([]);
+
+  const [settingsTab, setSettingsTab] = useState<'password' | 'delete'>('password');
+  const [isEditing, setIsEditing] = useState(false);
+  const [messageInput, setMessageInput] = useState('');
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    location: '',
+    region: '',
+    avatar_url: ''
+  });
+
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Effect to sync formData with user when user changes
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        name: user.full_name || user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        location: user.location || '',
+        region: user.region || '',
+        avatar_url: user.avatar_url || user.avatar || ''
+      });
+    }
+  }, [user]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const data = new FormData();
+    data.append('images', file); // Backend multer expects "images" array
+
+    try {
+      const response = await fetch(`${API_BASE_URL.replace('/api', '')}/api/upload/images`, {
+        method: 'POST',
+        body: data,
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token') || localStorage.getItem('invest_rwanda_token')}`
+        }
+      });
+      const result = await response.json();
+      if (result.success && result.files && result.files.length > 0) {
+        const uploadedUrl = result.files[0].url;
+        setFormData(prev => ({ ...prev, avatar_url: uploadedUrl }));
+        // Instantly update the backend and UI user state
+        const updatedUser = await userService.updateProfile({ ...formData, avatar_url: uploadedUrl });
+        setUser(updatedUser);
+      } else {
+        alert('Failed to upload image: ' + (result.message || 'Unknown error'));
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error uploading image.');
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      const updatedUser = await userService.updateProfile(formData);
+      setUser(updatedUser);
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Failed to save profile:', error);
+      alert('Failed to update profile. Please try again.');
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      return alert("New passwords do not match!");
+    }
+    try {
+      await userService.changePassword(passwordData.currentPassword, passwordData.newPassword);
+      alert("Password updated successfully!");
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (error) {
+      alert("Failed to update password. Please check your current password.");
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (window.confirm("Are you sure you want to permanently delete your account? This cannot be undone.")) {
+      try {
+        await userService.deleteAccount();
+        userService.signOut();
+      } catch (error) {
+        alert("Failed to delete account. Please try again.");
+      }
+    }
+  };
+
+  const handleBookMeeting = async () => {
+    if (!selectedOpportunity) return;
+    try {
+      const founderId = selectedOpportunity.founderId;
+      if (!founderId) {
+        alert('This opportunity does not have a linked founder account.');
+        return;
+      }
+
+      // Create a tracking record in the backend so the Founder gets a notification
+      // and sees a pending record in their MeetingsView dashboard.
+      const tomorrow = new Date(Date.now() + 86400000);
+      const scheduled_at = `${tomorrow.toISOString().split('T')[0]}T10:00:00`;
+
+      await meetingService.createMeeting({
+        title: `Google Calendar Booking Initiated: ${selectedOpportunity.title}`,
+        scheduled_at,
+        listing_id: selectedOpportunity.id,
+        host_id: founderId,
+        meeting_type: 'video',
+        location: 'External Calendar',
+        duration_minutes: 30
+      });
+
+      // Redirects the investor straight to the Google Calendar Appointment Scheduling page
+      window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
+    } catch (error: any) {
+      console.error('Meeting booking tracking error', error);
+      // Still open the calendar link even if tracking fails quietly
+      window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
+    }
+  };
+
+  useEffect(() => {
+    // 1. Fetch User Profile
+    const fetchProfile = async () => {
+      const storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
+      if (storedUser) setUser(JSON.parse(storedUser));
+
+      try {
+        const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
+        if (token) {
+          const res = await fetch(`${API_BASE_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.ok) {
+            const data = await res.json();
+            const userData = data.user || data;
+            setUser(userData);
+            localStorage.setItem('invest_rwanda_user', JSON.stringify(userData));
+            localStorage.setItem('user', JSON.stringify(userData));
+          }
+        }
+      } catch (e) {
+        console.error('Profile fetch error', e);
+      }
+    };
+
+    // 2. Fetch Listings
+    const fetchListings = async () => {
+      try {
+        setLoading(true);
+        const response = await listingService.getAllListings();
+        // Map Listing items to Opportunity items
+        const mappedOpportunities: Opportunity[] = (response.listings || []).map((item: any) => ({
+          id: item?.id || Math.random().toString(),
+          title: item?.title || 'Untitled Opportunity',
+          sector: (item?.category || item?.sector || Sector.Agriculture) as Sector,
+          type: (item?.investmentType || item?.type || InvestmentType.Startup) as InvestmentType,
+          location: {
+            province: item?.location?.province || item?.province || '',
+            district: item?.location?.district || item?.district || '',
+            sector: item?.location?.sector || item?.sector || '',
+            cell: item?.location?.cell || item?.cell || '',
+            village: item?.location?.village || item?.village || '',
+            coords: item?.location?.latitude && item?.location?.longitude
+              ? { lat: item.location.latitude, lng: item.location.longitude }
+              : (item?.latitude && item?.longitude
+                ? { lat: parseFloat(item.latitude), lng: parseFloat(item.longitude) }
+                : { lat: -1.9441, lng: 30.0619 }) // Default to Kigali
+          },
+          fundingNeeded: item?.fundingNeeded || item?.asking || item?.asking_price || 'N/A',
+          valuation: item?.valuation || 'Undisclosed',
+          minimumInvestment: item?.minimumInvestment || item?.minimum_investment || 'N/A',
+          pitch: item?.pitchContent || item?.pitch_description || item?.description || 'No pitch available.',
+          coverImage: item?.image || item?.cover_image_url || 'https://via.placeholder.com/800',
+          thumbnail: item?.image || item?.thumbnail || item?.cover_image_url || 'https://via.placeholder.com/400',
+          fullDescription: item?.description || '',
+          problem: item?.problem || '',
+          solution: item?.solution || '',
+          problemSolution: item?.problemSolution || (item?.problem ? `${item.problem}\n\n${item.solution}` : ''),
+          productDescription: item?.productDescription || '',
+          valueProposition: item?.valueProposition || '',
+          whyThis: item?.valueProposition || '',
+          executiveSummary: item?.description || '',
+          competitiveAdvantage: item?.competitiveAdvantage || '',
+          marketOpportunity: item?.marketOpportunity || '',
+          expansionVision: item?.expansionVision || '',
+          roi: item?.roi || item?.expectedRoi || item?.expected_roi || 'N/A',
+          expectedROI: item?.expectedROI || item?.roi || item?.expectedRoi || 'N/A',
+          riskLevel: (item?.riskLevel || item?.risk_level || 'Medium') as RiskLevel,
+          duration: item?.investmentDuration || item?.duration || 'N/A',
+          gallery: Array.isArray(item?.gallery) && item.gallery.length > 0
+            ? item.gallery.map((g: any) => g.url || g)
+            : [item?.image].filter(Boolean) as string[],
+          landPhotos: Array.isArray(item?.landPhotos) ? item.landPhotos.map((p: any) => p.url || p) : [],
+
+          // High-Fidelity Sync Fields
+          structureType: item?.structureType || item?.structure_type || 'Private',
+          breakEvenTimeline: item?.breakEvenTimeline || item?.break_even_timeline || 'N/A',
+          useOfFunds: item?.useOfFunds || item?.use_of_funds || '',
+          reportingFrequency: item?.reportingFrequency || item?.reporting_frequency || 'N/A',
+          walkthroughVideoUrl: item?.walkthroughVideoUrl || item?.walkthrough_video_url,
+          founderVideoUrl: item?.founderVideoUrl || item?.founder_video_url,
+          pitchVideoUrl: item?.pitchVideoUrl || item?.pitch_video_url || item?.walkthroughVideoUrl,
+
+          team: item?.teamContent || item?.team || [],
+          organization: item?.organization || {
+            name: item?.founder || item?.founderName || 'Private Seller',
+            type: item?.structureType || 'Private',
+            founded: item?.established || item?.year_established || 'N/A',
+            trackRecord: item?.trackRecord || 'N/A'
+          },
+          documents: (item?.financialDocuments || item?.documents || []).map((doc: any) => ({
+            name: doc.name || doc.file_name || 'Document',
+            type: doc.type || 'PDF',
+            size: doc.size || doc.file_size || 'N/A',
+            url: doc.url || doc.file_url || '#'
+          })),
+          isVerified: item?.status === 'Approved' || item?.verified === true,
+          verified: item?.status === 'Approved' || item?.verified === true,
+          status: item?.status || 'Active',
+          founderEmail: item?.founderEmail || item?.founder_email,
+          founderId: item?.founderId || item?.founder_id,
+          founderName: item?.founderName || item?.founder_name || item?.founder || '',
+          founderBio: item?.founderBio || item?.founder_bio || '',
+          financials: {
+            revenue: item?.revenue || item?.annual_revenue || '',
+            revenueYear1: item?.revenueYear1 || item?.financials?.revenueYear1 || '',
+            revenueYear2: item?.revenueYear2 || item?.financials?.revenueYear2 || '',
+            revenueYear3: item?.revenueYear3 || item?.financials?.revenueYear3 || '',
+            growth: item?.financials?.growth || '',
+            margin: item?.financials?.margin || '',
+            forecast: item?.financials?.forecast || '',
+            performanceSummary: item?.financials?.performanceSummary || '',
+            structure: item?.structureType || item?.structure_type || 'Private',
+            frequency: item?.reportingFrequency || item?.reporting_frequency || 'N/A',
+            breakeven: item?.breakEvenTimeline || item?.break_even_timeline || 'N/A',
+            profitMargin: item?.margin ? parseInt(item.margin.toString()) : undefined,
+            projections: Array.isArray(item?.projections) ? item.projections : [
+              { year: 'Year 1', revenue: parseFloat(item?.revenueYear1 || item?.revenue_year1) || 0, profit: (parseFloat(item?.revenueYear1 || item?.revenue_year1) || 0) * 0.2 },
+              { year: 'Year 2', revenue: parseFloat(item?.revenueYear2 || item?.revenue_year2) || 0, profit: (parseFloat(item?.revenueYear2 || item?.revenue_year2) || 0) * 0.25 },
+              { year: 'Year 3', revenue: parseFloat(item?.revenueYear3 || item?.revenue_year3) || 0, profit: (parseFloat(item?.revenueYear3 || item?.revenue_year3) || 0) * 0.3 }
+            ].filter(p => p.revenue > 0),
+            useOfFunds: item?.useOfFunds ? (Array.isArray(item.useOfFunds) ? item.useOfFunds : [
+              { label: 'Operations', percentage: 40 },
+              { label: 'Marketing', percentage: 30 },
+              { label: 'Product Development', percentage: 20 },
+              { label: 'Legal & Misc', percentage: 10 }
+            ]) : undefined
+          }
+        }));
+        setOpportunities(mappedOpportunities);
+      } catch (error) {
+        console.error('Failed to fetch opportunities:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // 3. Fetch Investments (Deal History)
+    const fetchInvestments = async () => {
+      try {
+        const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
+        if (token) {
+          const res = await fetch(`${API_BASE_URL}/investments`, { headers: { Authorization: `Bearer ${token}` } });
+          if (res.ok) {
+            const data = await res.json();
+            setInvestments(Array.isArray(data) ? data : []);
+          }
+        }
+      } catch (e) {
+        console.error('Investments fetch error', e);
+        setInvestments([]);
+      }
+    };
+
+    // 4. Fetch Saved Listings (to populate savedIds)
+    const fetchSaved = async () => {
+      try {
+        const response = await listingService.getSavedListings();
+        if (response && response.saved_listings) {
+          const ids = new Set(response.saved_listings.map((item: any) => String(item.id)));
+          setSavedIds(ids);
+        }
+      } catch (error) {
+        console.error('Failed to fetch saved listings:', error);
+      }
+    };
+
+    // 5. Fetch Meetings
+    const fetchMeetings = async () => {
+      try {
+        const response = await meetingService.getMeetings();
+        setMeetings(response.meetings || []);
+      } catch (error) {
+        console.error('Failed to fetch meetings:', error);
+      }
+    };
+
+    fetchProfile();
+    fetchListings();
+    fetchInvestments();
+    fetchSaved();
+    fetchMeetings();
+  }, []);
+
+  useEffect(() => {
+    // Poll notifications
+    const fetchNotifications = async () => {
+      try {
+        const data = await notificationService.getNotifications();
+        setNotifications(data);
+      } catch (e) {
+        console.error('Notifications fetch error', e);
+        setNotifications([]);
+      }
+    };
+
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (sectorDropdownRef.current && !sectorDropdownRef.current.contains(target)) setIsSectorDropdownOpen(false);
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(target)) setIsTypeDropdownOpen(false);
+      if (locationDropdownRef.current && !locationDropdownRef.current.contains(target)) setIsLocationDropdownOpen(false);
+      if (accountMenuRef.current && !accountMenuRef.current.contains(target)) setIsAccountMenuOpen(false);
+      if (notificationsRef.current && !notificationsRef.current.contains(target)) setIsNotificationsOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredOpportunities = useMemo(() => {
+    const filtered = opportunities.filter(opt => {
+      const title = opt?.title || '';
+      const pitch = opt?.pitch || '';
+      const search = (filters.search || '').toLowerCase();
+
+      const matchesSearch = title.toLowerCase().includes(search) ||
+        pitch.toLowerCase().includes(search);
+      const matchesSector = filters.sectors.length === 0 || filters.sectors.includes(opt.sector);
+      const matchesType = filters.type === 'All' || opt.type === filters.type;
+      const matchesLocation = filters.location === 'All' || opt?.location?.province === filters.location;
+      return matchesSearch && matchesSector && matchesType && matchesLocation;
+    });
+
+    return filtered.sort((a, b) => {
+      if (a.status === 'Deal Closed' && b.status !== 'Deal Closed') return 1;
+      if (a.status !== 'Deal Closed' && b.status === 'Deal Closed') return -1;
+      return 0;
+    });
+  }, [filters, opportunities]);
+
+  const toggleSector = (sector: Sector) => {
+    setFilters(prev => {
+      const isSelected = prev.sectors.includes(sector);
+      if (isSelected) {
+        return { ...prev, sectors: prev.sectors.filter(s => s !== sector) };
+      } else {
+        return { ...prev, sectors: [...prev.sectors, sector] };
+      }
+    });
+  };
+
+  const toggleSave = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await listingService.toggleSaveListing(id);
+      setSavedIds(prev => {
+        const newSaved = new Set(prev);
+        if (newSaved.has(id)) newSaved.delete(id);
+        else newSaved.add(id);
+        return newSaved;
+      });
+    } catch (error) {
+      console.error('Failed to toggle save:', error);
+    }
+  };
+
+  const handleViewOpportunity = (opportunity: any) => {
+    setSelectedOpportunity(opportunity);
+
+    // Record view asynchronously
+    if (opportunity?.id) {
+      listingService.recordView(opportunity.id).catch(err => {
+        console.error('Failed to record view:', err);
+      });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNotificationClick = async (notification: any) => {
+    try {
+      await notificationService.markAsRead(notification.id);
+      setNotifications(prev => prev.map(n => n.id === notification.id ? { ...n, isRead: true } : n));
+    } catch (e) {
+      console.error('Failed to mark notification as read', e);
+    }
+
+    setIsNotificationsOpen(false);
+    if (notification.link) {
+      navigate(notification.link);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllAsRead(notifications);
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
+  };
+
+  const handleSendMessage = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!messageInput.trim() || !selectedOpportunity) return;
+
+    try {
+      if (!selectedOpportunity.founderId) {
+        alert('This opportunity does not have a linked founder account to message directly.');
+        return;
+      }
+
+      // Use conversation-based messaging: creates or reuses a conversation with the founder
+      await conversationService.createConversation({
+        participant_id: Number(selectedOpportunity.founderId),
+        listing_id: Number(selectedOpportunity.id),
+        initial_message: messageInput
+      });
+
+      setMessageInput('');
+      alert('Message sent successfully!');
+    } catch (error: any) {
+      console.error('Failed to send message:', error);
+      alert('Failed to send message: ' + (error.response?.data?.error || 'Please try again.'));
+    }
+  };
+
+
+  return (
+    <div className="min-h-screen flex flex-col antialiased bg-white">
+      {/* Navigation Bar */}
+      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100 px-6 py-4 md:px-12 flex items-center justify-between">
+        <div className="flex items-center gap-10">
+          <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => { setSelectedOpportunity(null); setActiveView('dashboard'); }}>
+            <div className="w-11 h-11 bg-slate-950 rounded-xl flex items-center justify-center shadow-xl group-hover:bg-blue-600 transition-all duration-300 transform group-hover:scale-105">
+              <span className="text-white font-black text-xl">R</span>
+            </div>
+            <span className="text-2xl font-black tracking-tighter text-slate-950 group-hover:text-blue-600 transition-colors hidden sm:block">InvestRwanda</span>
+          </div>
+
+          <div className="hidden lg:flex items-center bg-slate-50 border border-slate-200 rounded-2xl px-5 py-2.5 w-96 focus-within:border-blue-400 focus-within:bg-white transition-all shadow-sm">
+            <SearchIcon className="w-4 h-4 text-slate-400 mr-3" />
+            <input
+              type="text"
+              placeholder="Search investment opportunities..."
+              className="bg-transparent border-none outline-none w-full text-sm font-semibold text-slate-700 placeholder:text-slate-400"
+              value={filters.search}
+              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-6">
+          <div className="relative" ref={notificationsRef}>
+            <div
+              className="relative p-2.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all cursor-pointer"
+              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+            >
+              <Bell className="w-6 h-6" />
+              {notifications.some(n => !n.isRead) && (
+                <span className="absolute top-3 right-3 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+              )}
+            </div>
+
+            {isNotificationsOpen && (
+              <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                  <h3 className="font-bold text-slate-800 text-sm">Notifications</h3>
+                  <span className="text-xs text-blue-600 font-bold bg-blue-50 px-2 py-0.5 rounded-full">
+                    {notifications.filter(n => !n.isRead).length} New
+                  </span>
+                </div>
+                <div className="max-h-[300px] overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 text-sm font-medium">No new notifications</div>
+                  ) : (
+                    notifications.map(notification => (
+                      <div
+                        key={notification.id}
+                        className={`p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer ${!notification.isRead ? 'bg-blue-50/30' : ''}`}
+                        onClick={() => handleNotificationClick(notification)}
+                      >
+                        <div className="flex justify-between items-start mb-1">
+                          <h4 className={`text-sm ${!notification.isRead ? 'font-bold text-slate-800' : 'font-medium text-slate-600'}`}>
+                            {notification.title}
+                          </h4>
+                          <span className="text-[10px] text-slate-400 font-medium">{notification.time}</span>
+                        </div>
+                        <p className="text-xs text-slate-500 leading-relaxed">{notification.message}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="p-2 border-t border-slate-100 bg-slate-50">
+                  <button
+                    onClick={handleMarkAllRead}
+                    className="w-full py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors"
+                  >
+                    Mark all as read
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="relative" ref={accountMenuRef}>
+            <button
+              onClick={() => setIsAccountMenuOpen(!isAccountMenuOpen)}
+              className="flex items-center gap-2.5 bg-white border border-slate-200 rounded-full p-1 pr-3 hover:border-blue-300 hover:bg-slate-50 transition-all group shadow-sm"
+            >
+              <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition-all overflow-hidden border border-blue-200">
+                {user?.avatar_url || user?.avatar ? (
+                  <img src={(user?.avatar_url || user?.avatar).startsWith('http') ? (user?.avatar_url || user?.avatar) : `${API_BASE_URL.replace('/api', '')}${(user?.avatar_url || user?.avatar).startsWith('/') ? '' : '/'}${(user?.avatar_url || user?.avatar)}`} className="w-full h-full object-cover" alt="Avatar" />
+                ) : (
+                  <User className="w-5 h-5" />
+                )}
+              </div>
+              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${isAccountMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isAccountMenuOpen && (
+              <div className="absolute top-full right-0 mt-2 w-64 bg-white border border-slate-100 rounded-[1.2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[100] overflow-hidden animate-slide-right">
+                <div className="p-2">
+                  <div className="px-4 py-4 border-b border-slate-50 mb-1">
+                    <div className="text-base font-extrabold text-slate-900 tracking-tight leading-none mb-1.5">{user?.full_name || user?.name || 'Guest'}</div>
+                    <div className="flex items-center gap-2 text-slate-400">
+                      <Mail className="w-3 h-3" />
+                      <span className="text-[11px] font-medium truncate">{user?.email || 'N/A'}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { setActiveView('profile'); setSelectedOpportunity(null); setIsAccountMenuOpen(false); }}
+                    className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
+                  >
+                    <div className="flex items-center gap-3"><User className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600" /> My Profile</div>
+                  </button>
+                  <button
+                    onClick={() => { setActiveView('settings'); setSelectedOpportunity(null); setIsAccountMenuOpen(false); }}
+                    className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
+                  >
+                    <div className="flex items-center gap-3"><Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600" /> Settings</div>
+                  </button>
+                  <div className="h-px bg-slate-100 mx-3 my-1.5"></div>
+                  <button
+                    onClick={() => userService.signOut()}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[13px] font-bold text-red-500 hover:bg-red-50 transition-all"
+                  >
+                    <LogOut className="w-3.5 h-3.5" /> Sign Out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <main className="flex-1 overflow-y-auto no-scrollbar">
+          {selectedOpportunity ? (
+            /* INVESTMENT OPPORTUNITY DETAILS PAGE (NEW DESIGN) */
+            <div className="min-h-screen pb-32 bg-gray-50 animate-in fade-in duration-500">
+              {/* 1. HERO SECTION */}
+              <div className="relative h-[65vh] min-h-[450px] w-full overflow-hidden">
+                <img
+                  src={selectedOpportunity.coverImage || selectedOpportunity.thumbnail}
+                  className="w-full h-full object-cover"
+                  alt="Hero Cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent" />
+
+                <div className="absolute inset-0 container mx-auto px-6 flex flex-col md:flex-row items-end justify-between pb-12 gap-8">
+                  {/* Left Side Info */}
+                  <div className="text-white space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => setSelectedOpportunity(null)}
+                        className="mr-4 flex items-center text-white/80 hover:text-white transition-all font-bold group text-[10px] uppercase tracking-wider bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10"
+                      >
+                        <ArrowLeft className="w-3 h-3 mr-2 group-hover:-translate-x-1 transition-transform" /> Back
+                      </button>
+                      <span className="bg-blue-600/90 text-[10px] uppercase font-bold tracking-wider px-2 py-1 rounded">
+                        {selectedOpportunity.type}
+                      </span>
+                      {selectedOpportunity.isVerified && (
+                        <span className="flex items-center bg-green-500/90 text-[10px] uppercase font-bold tracking-wider px-2 py-1 rounded">
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          Verified
+                        </span>
+                      )}
+                    </div>
+                    <h1 className="text-4xl md:text-6xl font-bold leading-tight tracking-tight">{selectedOpportunity.title}</h1>
+                    <p className="text-gray-300 text-sm md:text-xl flex items-center font-medium">
+                      <MapPin className="w-5 h-5 mr-2" />
+                      {selectedOpportunity.sector} • {selectedOpportunity.location.district}, {selectedOpportunity.location.province}
+                    </p>
+                  </div>
+
+                  {/* Right Side Card */}
+                  <div className="bg-white rounded-3xl p-6 shadow-2xl w-full md:w-80 space-y-4 animate-in slide-in-from-right-8 duration-700">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-[10px] text-gray-400 uppercase font-bold">Total Capital</div>
+                        <div className="text-lg font-bold text-gray-900">{selectedOpportunity.totalCapitalRequired || selectedOpportunity.fundingNeeded}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gray-400 uppercase font-bold">Exp. ROI</div>
+                        <div className="text-lg font-bold text-blue-600">{selectedOpportunity.expectedROI || selectedOpportunity.roi}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gray-400 uppercase font-bold">Duration</div>
+                        <div className="text-lg font-bold text-gray-900">{selectedOpportunity.duration}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gray-400 uppercase font-bold">Valuation</div>
+                        <div className="text-lg font-bold text-gray-900">{formatCurrency(selectedOpportunity.valuation)}</div>
+                      </div>
+                    </div>
+                    <div className="pt-4 space-y-3">
+                      <button
+                        onClick={handleBookMeeting}
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center"
+                      >
+                        <Calendar className="w-5 h-5 mr-2" />
+                        Book Meeting
+                      </button>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          placeholder="Ask a question..."
+                          className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-12 font-medium"
+                          value={messageInput}
+                          onChange={(e) => setMessageInput(e.target.value)}
+                        />
+                        <button
+                          onClick={handleSendMessage}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600 hover:scale-110 transition-transform"
+                        >
+                          <Send className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. MAIN CONTENT AREA (STACKED SECTIONS) */}
+              <main className="container mx-auto px-6 py-16 max-w-5xl space-y-24">
+
+                {/* Section Header local component */}
+                {[
+                  {
+                    id: 'overview',
+                    title: "Overview",
+                    icon: <Info className="w-5 h-5" />,
+                    content: <OverviewTab data={selectedOpportunity} />
+                  },
+                  {
+                    id: 'financials',
+                    title: "Financial Performance",
+                    icon: <TrendingUp className="w-5 h-5" />,
+                    content: <FinancialsTab data={selectedOpportunity} />
+                  },
+                  {
+                    id: 'media',
+                    title: "Media & Documentation",
+                    icon: <FileText className="w-5 h-5" />,
+                    content: <MediaDocsTab data={selectedOpportunity} />
+                  },
+                  {
+                    id: 'location',
+                    title: "Location & Hub",
+                    icon: <Globe className="w-5 h-5" />,
+                    content: <LocationTab data={selectedOpportunity} />
+                  }
+                ].map((section) => (
+                  <section key={section.id} id={section.id} className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+                    <div className="flex items-center gap-3 mb-8 pb-4 border-b border-gray-100">
+                      <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm ring-4 ring-blue-50">
+                        {section.icon}
+                      </div>
+                      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{section.title}</h2>
+                    </div>
+                    {section.content}
+                  </section>
+                ))}
+              </main>
+
+              {/* 3. STICKY INVESTOR ACTION BAR (BOTTOM) */}
+              <div className="fixed bottom-6 left-0 right-0 z-50 p-4 pointer-events-none">
+                <div className="container mx-auto max-w-4xl pointer-events-auto">
+                  <div className="bg-white/80 backdrop-blur-xl border border-white/40 rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.1)] flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center space-x-8 px-4">
+                      <div className="hidden sm:block">
+                        <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Min Investment</div>
+                        <div className="text-sm font-bold text-gray-900">{formatCurrency(selectedOpportunity.minimumInvestment || 10000)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Expected ROI</div>
+                        <div className="text-sm font-bold text-blue-600">{selectedOpportunity.expectedROI || selectedOpportunity.roi}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Risk</div>
+                        <div className={`text-sm font-bold ${selectedOpportunity.riskLevel === 'Low' ? 'text-green-600' :
+                          selectedOpportunity.riskLevel === 'High' ? 'text-red-600' : 'text-amber-600'
+                          }`}>{selectedOpportunity.riskLevel}</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center w-full md:w-auto space-x-3">
+                      <div className="relative flex-1 md:w-64">
+                        <input
+                          type="text"
+                          placeholder="Message founder..."
+                          className="w-full bg-white border border-gray-100 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10 font-medium"
+                          value={messageInput}
+                          onChange={(e) => setMessageInput(e.target.value)}
+                        />
+                        <button
+                          onClick={handleSendMessage}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600 hover:scale-110 transition-transform"
+                        >
+                          <Send className="w-5 h-5" />
+                        </button>
+                      </div>
+                      <button
+                        onClick={handleBookMeeting}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2.5 rounded-2xl font-bold shadow-lg shadow-blue-500/20 hover:scale-[1.02] transition-transform whitespace-nowrap"
+                      >
+                        Connect Now
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : activeView === 'profile' ? (
+            /* HIGH-FIDELITY INVESTOR PROFILE DASHBOARD */
+            <ProfileView
+              user={user}
+              savedIds={savedIds}
+              investments={investments}
+              opportunities={opportunities}
+              meetings={meetings}
+              activities={notifications}
+              onBack={() => setActiveView('dashboard')}
+              onEditProfile={() => setIsEditing(true)}
+              onViewOpportunity={handleViewOpportunity}
+              toggleSave={toggleSave}
+            />
+          ) : activeView === 'settings' ? (
+            /* HIGH-FIDELITY ACCOUNT SETTINGS */
+            <div className="flex flex-col bg-slate-50/30 min-h-screen animate-slide-up pb-20">
+              <div className="py-16 px-6 md:px-12">
+                <div className="max-w-5xl mx-auto">
+                  <button
+                    onClick={() => setActiveView('dashboard')}
+                    className="flex items-center gap-2 text-slate-500 hover:text-blue-600 transition-colors mb-8 font-bold text-sm group"
+                  >
+                    <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    Back to Dashboard
+                  </button>
+
+                  <div className="mb-10">
+                    <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Account Settings</h1>
+                    <p className="text-slate-500 font-medium">Manage your security and account details.</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+                    {/* Settings Sidebar */}
+                    <div className="md:col-span-4 space-y-2">
+                      <button
+                        onClick={() => setSettingsTab('password')}
+                        className={`w-full flex items-center gap-3 px-5 py-4 rounded-2xl text-left transition-all ${settingsTab === 'password' ? 'bg-white border border-slate-100 shadow-sm text-blue-700' : 'text-slate-500 hover:bg-white/50 hover:text-slate-700'}`}
+                      >
+                        <Shield className={`w-5 h-5 ${settingsTab === 'password' ? 'text-blue-600' : 'text-slate-400'}`} />
+                        <span className="font-bold text-sm">Change Password</span>
+                      </button>
+                      <button
+                        onClick={() => setSettingsTab('delete')}
+                        className={`w-full flex items-center gap-3 px-5 py-4 rounded-2xl text-left transition-all ${settingsTab === 'delete' ? 'bg-red-50 border border-red-100/50 text-red-700' : 'text-slate-500 hover:bg-white/50 hover:text-slate-700'}`}
+                      >
+                        <LogOut className={`w-5 h-5 ${settingsTab === 'delete' ? 'text-red-600' : 'text-slate-400'}`} />
+                        <span className="font-bold text-sm">Delete Account</span>
+                      </button>
+                    </div>
+
+                    {/* Settings Content */}
+                    <div className="md:col-span-8">
+                      {settingsTab === 'password' && (
+                        <div className="bg-white rounded-[2rem] p-8 md:p-10 border border-slate-100 shadow-sm animate-slide-right">
+                          <h2 className="text-xl font-extrabold text-slate-900 mb-2">Change Password</h2>
+                          <p className="text-slate-500 text-sm mb-8">You can change your password anytime by filling the details below</p>
+
+                          <div className="space-y-5">
+                            <div className="space-y-2">
+                              <label className="text-xs font-bold text-slate-500 block">Old Password</label>
+                              <input type="password" value={passwordData.currentPassword} onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:border-blue-500 transition-colors" />
+                            </div>
+                            <div className="space-y-2">
+                              <label className="text-xs font-bold text-slate-500 block">New Password</label>
+                              <input type="password" value={passwordData.newPassword} onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:border-blue-500 transition-colors" />
+                            </div>
+                            <div className="space-y-2">
+                              <label className="text-xs font-bold text-slate-500 block">Re-type password</label>
+                              <input type="password" value={passwordData.confirmPassword} onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:border-blue-500 transition-colors" />
+                            </div>
+
+                            <div className="pt-4 flex justify-end">
+                              <button onClick={handleChangePassword} className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all">
+                                Update Password
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {settingsTab === 'delete' && (
+                        <div className="bg-white rounded-[2rem] p-8 md:p-10 border border-red-50 shadow-sm animate-slide-right">
+                          <div className="flex items-center gap-4 mb-6">
+                            <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center text-red-600">
+                              <LogOut className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <h2 className="text-xl font-extrabold text-red-600">Delete My Account</h2>
+                              <p className="text-slate-400 text-xs font-bold">This User Action is Permanent</p>
+                            </div>
+                          </div>
+
+                          <p className="text-slate-600 text-sm mb-8 leading-relaxed">
+                            You can temporary pause your account from being viewable, this action can be undone anytime. However, full deletion will result in:
+                          </p>
+
+                          <div className="bg-red-50/50 rounded-2xl p-6 border border-red-100 mb-8">
+                            <ul className="space-y-3">
+                              <li className="flex items-start gap-3">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-400 mt-2 shrink-0"></div>
+                                <span className="text-sm font-semibold text-slate-700">All of your content will be deleted.</span>
+                              </li>
+                              <li className="flex items-start gap-3">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-400 mt-2 shrink-0"></div>
+                                <span className="text-sm font-semibold text-slate-700">You will no longer have access to your profile.</span>
+                              </li>
+                              <li className="flex items-start gap-3">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-400 mt-2 shrink-0"></div>
+                                <span className="text-sm font-semibold text-slate-700">You will leave all your organizations.</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <div className="space-y-6">
+                            <label className="flex items-center gap-3 cursor-pointer group select-none">
+                              <input type="checkbox" className="w-5 h-5 rounded-md border-slate-300 text-red-600 focus:ring-red-500 cursor-pointer" />
+                              <span className="text-sm font-bold text-slate-600 group-hover:text-red-700 transition-colors">I understand that i will loose access to my account forever and cannot be undone!</span>
+                            </label>
+
+                            <button onClick={handleDeleteAccount} className="w-full py-4 bg-red-600 text-white rounded-xl font-bold text-sm hover:bg-red-700 shadow-xl shadow-red-500/20 transition-all">
+                              Delete Account
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* EXPLORE SECTION */
+            <div className="flex flex-col">
+              <div className="bg-white py-8 px-6 md:px-12 relative overflow-visible">
+                <div className="max-w-7xl mx-auto">
+                  {/* COMPACT CHIP-STYLE FILTER BAR */}
+                  <div className="flex flex-wrap items-center gap-2.5 p-1 rounded-[1rem] relative z-40">
+
+                    {/* Sector Chip */}
+                    <div className="relative" ref={sectorDropdownRef}>
+                      <button
+                        onClick={() => setIsSectorDropdownOpen(!isSectorDropdownOpen)}
+                        className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isSectorDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
+                      >
+                        <div className="flex flex-col items-start leading-tight">
+                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Market Sector</span>
+                          <div className="flex items-center gap-1.5">
+                            <Layers className={`w-3 h-3 ${filters.sectors.length > 0 ? 'text-blue-600' : 'text-slate-400'}`} />
+                            <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.sectors.length > 0 ? 'text-blue-700' : 'text-slate-700'}`}>
+                              {filters.sectors.length === 0 ? 'All Portfolios' : `${filters.sectors.length} Selected`}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-300 ${isSectorDropdownOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isSectorDropdownOpen && (
+                        <div className="absolute top-[calc(100%+8px)] left-0 w-72 bg-white border border-slate-100 rounded-[1.2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[60] p-3 max-h-80 overflow-y-auto no-scrollbar animate-slide-right">
+                          <button
+                            onClick={() => { setFilters(f => ({ ...f, sectors: [] })); setIsSectorDropdownOpen(false); }}
+                            className={`w-full text-left px-4 py-2.5 rounded-xl text-[11px] font-extrabold transition-all mb-1 ${filters.sectors.length === 0 ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'text-slate-500 hover:bg-slate-50'}`}
+                          >
+                            All Strategic Sectors
+                          </button>
+                          <div className="h-px bg-slate-50 my-2 mx-3" />
+                          {SECTORS.map(s => {
+                            const isSelected = filters.sectors.includes(s);
+                            return (
+                              <button
+                                key={s}
+                                onClick={() => toggleSector(s)}
+                                className={`w-full flex items-center justify-between px-4 py-2 rounded-xl text-[11px] font-bold transition-all mb-0.5 ${isSelected ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}
+                              >
+                                <span className="truncate">{s}</span>
+                                {isSelected && <Check className="w-3 h-3" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Deal Type Chip */}
+                    <div className="relative" ref={typeDropdownRef}>
+                      <button
+                        onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
+                        className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isTypeDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
+                      >
+                        <div className="flex flex-col items-start leading-tight">
+                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Deal Type</span>
+                          <div className="flex items-center gap-1.5">
+                            <Briefcase className={`w-3 h-3 ${filters.type !== 'All' ? 'text-blue-600' : 'text-slate-400'}`} />
+                            <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.type !== 'All' ? 'text-blue-700' : 'text-slate-700'}`}>
+                              {filters.type === 'All' ? 'All Deal Types' : filters.type}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-300 ${isTypeDropdownOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isTypeDropdownOpen && (
+                        <div className="absolute top-[calc(100%+8px)] left-0 w-64 bg-white border border-slate-100 rounded-[1.2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[60] p-3 animate-slide-right">
+                          <button
+                            onClick={() => { setFilters({ ...filters, type: 'All' }); setIsTypeDropdownOpen(false); }}
+                            className={`w-full text-left px-4 py-2.5 rounded-xl text-[11px] font-extrabold transition-all mb-1 ${filters.type === 'All' ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'text-slate-500 hover:bg-slate-50'}`}
+                          >
+                            All Deal Types
+                          </button>
+                          {INVESTMENT_TYPES.map(t => (
+                            <button
+                              key={t}
+                              onClick={() => { setFilters({ ...filters, type: t }); setIsTypeDropdownOpen(false); }}
+                              className={`w-full flex items-center justify-between px-4 py-2 rounded-xl text-[11px] font-bold transition-all mb-0.5 ${filters.type === t ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}
+                            >
+                              <span>{t}</span>
+                              {filters.type === t && <Check className="w-3 h-3" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Investment Hub Chip */}
+                    <div className="relative" ref={locationDropdownRef}>
+                      <button
+                        onClick={() => setIsLocationDropdownOpen(!isLocationDropdownOpen)}
+                        className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isLocationDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
+                      >
+                        <div className="flex flex-col items-start leading-tight">
+                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Investment Hub</span>
+                          <div className="flex items-center gap-1.5">
+                            <Globe className={`w-3 h-3 ${filters.location !== 'All' ? 'text-blue-600' : 'text-slate-400'}`} />
+                            <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.location !== 'All' ? 'text-blue-700' : 'text-slate-700'}`}>
+                              {filters.location === 'All' ? 'All Hubs' : filters.location}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-300 ${isLocationDropdownOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isLocationDropdownOpen && (
+                        <div className="absolute top-[calc(100%+8px)] left-0 w-56 bg-white border border-slate-100 rounded-[1.2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[60] p-3 animate-slide-right">
+                          <button
+                            onClick={() => { setFilters({ ...filters, location: 'All' }); setIsLocationDropdownOpen(false); }}
+                            className={`w-full text-left px-4 py-2.5 rounded-xl text-[11px] font-extrabold transition-all mb-1 ${filters.location === 'All' ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'text-slate-500 hover:bg-slate-50'}`}
+                          >
+                            All Hubs
+                          </button>
+                          {PROVINCES.map(p => (
+                            <button
+                              key={p}
+                              onClick={() => { setFilters({ ...filters, location: p }); setIsLocationDropdownOpen(false); }}
+                              className={`w-full flex items-center justify-between px-4 py-2 rounded-xl text-[11px] font-bold transition-all mb-0.5 ${filters.location === p ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}
+                            >
+                              <span>{p}</span>
+                              {filters.location === p && <Check className="w-3 h-3" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Reset Pill */}
+                    <button
+                      onClick={() => setFilters({ search: '', sectors: [], type: 'All', location: 'All' })}
+                      className="w-10 h-10 bg-slate-50 border border-slate-200 hover:border-red-200 rounded-[0.8rem] flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all group shrink-0"
+                      title="Reset All Filters"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 group-hover:rotate-[-120deg] transition-transform duration-500" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* LISTING CARDS */}
+              <div className="max-w-7xl mx-auto px-6 md:px-12 py-4">
+                {filteredOpportunities.length > 0 ? (
+                  <div className="space-y-12">
+                    {(() => {
+                      const pageItems = filteredOpportunities.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+                      const activeOpts = pageItems.filter(opt => opt.status !== 'Deal Closed');
+                      const pastOpts = pageItems.filter(opt => opt.status === 'Deal Closed');
+
+                      return (
+                        <>
+                          {activeOpts.length > 0 && (
+                            <div className="animate-slide-right">
+                              <h2 className="text-xl font-black mb-6 flex items-center">
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-400 mr-2">
+                                  Active
+                                </span>
+                                <span className="text-slate-900">Opportunities</span>
+                                <span className="ml-3 px-2.5 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">{activeOpts.length}</span>
+                              </h2>
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                {activeOpts.map((opt) => {
+                                  const isSaved = savedIds.has(opt.id);
+                                  return (
+                                    <div
+                                      key={opt.id}
+                                      onClick={() => handleViewOpportunity(opt)}
+                                      className="group relative bg-white rounded-[1rem] p-1 transition-all duration-300 cursor-pointer"
+                                    >
+                                      <div className="relative rounded-[1rem] overflow-hidden flex flex-col h-full transition-all duration-300 shadow-sm hover:shadow-xl aspect-[3/4.2]">
+                                        <img src={opt.thumbnail} alt={opt.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                                        {/* Main background overlay */}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 via-slate-900/10 to-transparent z-10"></div>
+                                        {/* Targeted bottom shadow for text clarity */}
+                                        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-15 pointer-events-none"></div>
+
+                                        <div className="relative z-20 flex flex-col h-full">
+                                          <div className="pt-6 px-6 flex justify-between items-start">
+                                            <span className="bg-blue-600/90 backdrop-blur-md text-[9px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-400/30">
+                                              {opt.sector}
+                                            </span>
+                                            <button
+                                              onClick={(e) => toggleSave(opt.id, e)}
+                                              className={`w-8 h-8 flex items-center justify-center transition-all duration-300 ${isSaved ? 'text-blue-400 scale-110 drop-shadow-[0_0_8px_rgba(96,165,250,0.5)]' : 'text-white/70 hover:text-white hover:scale-110'}`}
+                                            >
+                                              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+                                            </button>
+                                          </div>
+
+                                          <div className="mt-auto p-6 space-y-4">
+                                            <div>
+                                              <div className="text-[10px] font-extrabold text-blue-400 uppercase tracking-[0.2em] mb-1 flex items-center">
+                                                <MapPin className="w-3.5 h-3.5 mr-1.5" /> {opt.location.district}
+                                              </div>
+                                              <h3 className="font-extrabold text-[1.1rem] leading-tight tracking-tight text-white line-clamp-1 group-hover:text-blue-200 transition-colors">
+                                                {opt.title}
+                                              </h3>
+                                            </div>
+
+                                            <p className="text-slate-200 text-xs font-medium leading-relaxed line-clamp-2 italic opacity-90">
+                                              "{opt.pitch}"
+                                            </p>
+
+                                            <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
+                                              <div>
+                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Target</span>
+                                                <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
+                                              </div>
+                                              <div className="text-right">
+                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">ROI</span>
+                                                <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {pastOpts.length > 0 && (
+                            <div className="animate-slide-right pt-6">
+                              <h2 className="text-xl font-black mb-6 flex items-center">
+                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-400 mr-2">
+                                  Past
+                                </span>
+                                <span className="text-slate-900">Opportunities</span>
+                                <span className="ml-3 px-2.5 py-1 bg-slate-200 text-slate-600 text-xs rounded-full">{pastOpts.length}</span>
+                              </h2>
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                {pastOpts.map((opt) => {
+                                  const isSaved = savedIds.has(opt.id);
+                                  return (
+                                    <div
+                                      key={opt.id}
+                                      className="group relative bg-white rounded-[1rem] p-1 transition-all duration-300 cursor-default opacity-90 grayscale-[20%]"
+                                    >
+                                      <div className="relative rounded-[1rem] overflow-hidden flex flex-col h-full transition-all duration-300 shadow-sm aspect-[3/4.2]">
+                                        <img src={opt.thumbnail} alt={opt.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500" />
+                                        {/* Main background overlay */}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 via-slate-900/10 to-transparent z-10"></div>
+                                        {/* Targeted bottom shadow for text clarity */}
+                                        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-15 pointer-events-none"></div>
+
+                                        <div className="relative z-20 flex flex-col h-full">
+                                          <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] z-30 flex flex-col items-center justify-center rounded-[1rem]">
+                                            <span className="text-white/90 font-black tracking-[0.2em] uppercase text-sm drop-shadow-md border border-white/20 px-4 py-2 rounded-full">Deal Closed</span>
+                                          </div>
+                                          <div className="pt-6 px-6 flex justify-between items-start">
+                                            <span className="bg-blue-600/90 backdrop-blur-md text-[9px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-400/30">
+                                              {opt.sector}
+                                            </span>
+                                            <button
+                                              onClick={(e) => toggleSave(opt.id, e)}
+                                              className={`w-8 h-8 flex items-center justify-center transition-all duration-300 z-40 ${isSaved ? 'text-blue-400 scale-110 drop-shadow-[0_0_8px_rgba(96,165,250,0.5)]' : 'text-white/70 hover:text-white hover:scale-110'}`}
+                                            >
+                                              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+                                            </button>
+                                          </div>
+
+                                          <div className="mt-auto p-6 space-y-4">
+                                            <div>
+                                              <div className="text-[10px] font-extrabold text-blue-400 uppercase tracking-[0.2em] mb-1 flex items-center">
+                                                <MapPin className="w-3.5 h-3.5 mr-1.5" /> {opt.location.district}
+                                              </div>
+                                              <h3 className="font-extrabold text-[1.1rem] leading-tight tracking-tight text-white line-clamp-1 transition-colors">
+                                                {opt.title}
+                                              </h3>
+                                            </div>
+
+                                            <p className="text-slate-200 text-xs font-medium leading-relaxed line-clamp-2 italic opacity-90">
+                                              "{opt.pitch}"
+                                            </p>
+
+                                            <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
+                                              <div>
+                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Target</span>
+                                                <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
+                                              </div>
+                                              <div className="text-right">
+                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">ROI</span>
+                                                <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <div className="py-24 flex flex-col items-center justify-center w-full animate-slide-up bg-white rounded-[2rem] border border-slate-100 shadow-sm mt-8">
+                    <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-8 shadow-inner">
+                      <SearchIcon className="w-10 h-10 text-slate-300" />
+                    </div>
+                    <h3 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-3">No matching assets found</h3>
+                    <p className="text-slate-500 font-medium">Try adjusting your filters to find what you're looking for.</p>
+                  </div>
+                )}
+
+                {filteredOpportunities.length > itemsPerPage && (() => {
+                  const totalPages = Math.ceil(filteredOpportunities.length / itemsPerPage);
+                  const getPageNumbers = () => {
+                    const pages: (number | '...')[] = [];
+                    if (totalPages <= 7) {
+                      for (let i = 1; i <= totalPages; i++) pages.push(i);
+                    } else {
+                      pages.push(1);
+                      if (currentPage > 3) pages.push('...');
+                      const start = Math.max(2, currentPage - 1);
+                      const end = Math.min(totalPages - 1, currentPage + 1);
+                      for (let i = start; i <= end; i++) pages.push(i);
+                      if (currentPage < totalPages - 2) pages.push('...');
+                      pages.push(totalPages);
+                    }
+                    return pages;
+                  };
+                  return (
+                    <div className="mt-16 flex justify-center items-center gap-1.5 pb-12">
+                      {getPageNumbers().map((page, idx) =>
+                        page === '...' ? (
+                          <span key={`ellipsis-${idx}`} className="w-10 h-10 flex items-center justify-center text-slate-400 font-bold text-sm select-none">...</span>
+                        ) : (
+                          <button
+                            key={page}
+                            onClick={() => setCurrentPage(page as number)}
+                            className={`w-10 h-10 rounded-xl text-[12px] font-extrabold transition-all ${currentPage === page
+                              ? 'bg-blue-600 text-white shadow-lg shadow-blue-200'
+                              : 'text-slate-500 hover:text-blue-600 hover:bg-blue-50'
+                              }`}
+                          >
+                            {page}
+                          </button>
+                        )
+                      )}
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={currentPage === totalPages}
+                        className="flex items-center gap-1.5 px-4 h-10 rounded-xl text-[12px] font-extrabold text-slate-600 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all group ml-1"
+                      >
+                        Next <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </button>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+        </main>
+        {
+          isEditing && createPortal(
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+              <div className="bg-white rounded-[2rem] p-8 w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 relative">
+                <div className="flex items-center justify-between mb-8">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Edit Profile</h2>
+                    <p className="text-xs text-slate-500 font-bold mt-1">Update your personal information</p>
+                  </div>
+                  <button
+                    onClick={() => setIsEditing(false)}
+                    className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col items-center mb-8 relative">
+                  <div className="w-28 h-28 rounded-full bg-slate-100 border-4 border-white shadow-lg overflow-hidden relative flex items-center justify-center group transition-transform hover:scale-105 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                    {formData.avatar_url ? (
+                      <img src={formData.avatar_url.startsWith('http') ? formData.avatar_url : `${API_BASE_URL.replace('/api', '')}${formData.avatar_url.startsWith('/') ? '' : '/'}${formData.avatar_url}`} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-4xl font-extrabold text-slate-400">
+                        {(formData.name || 'U').charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Camera className="w-8 h-8 text-white" />
+                    </div>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-500 mt-4 uppercase tracking-widest cursor-pointer hover:text-blue-600 transition-colors" onClick={() => fileInputRef.current?.click()}>Tap to change photo</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-5 mb-8">
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                    <input
+                      type="text"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                      placeholder="Enter your full name"
+                    />
+                  </div>
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Email Address</label>
+                    <input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                      placeholder="name@example.com"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                      placeholder="+250..."
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Region</label>
+                    <input
+                      type="text"
+                      value={formData.region}
+                      onChange={(e) => setFormData({ ...formData, region: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                      placeholder="Region"
+                    />
+                  </div>
+                  <div className="space-y-2 col-span-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Location</label>
+                    <input
+                      type="text"
+                      value={formData.location}
+                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                      placeholder="City, Country"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-4 pt-2">
+                  <button
+                    onClick={handleSaveProfile}
+                    className="flex-1 py-3.5 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-xl shadow-blue-500/20 hover:bg-blue-700 hover:shadow-2xl hover:shadow-blue-500/30 hover:-translate-y-0.5 transition-all"
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    onClick={() => setIsEditing(false)}
+                    className="px-10 py-3.5 bg-white text-slate-700 border border-slate-200 rounded-xl font-bold text-sm hover:bg-slate-50 hover:border-slate-300 transition-all"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        }
+      </div >
+    </div >
+  );
+};
+
+export default InvestorDashboard;

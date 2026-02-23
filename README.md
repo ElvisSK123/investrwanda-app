@@ -1,0 +1,1 @@
+@admin @components @views @Dashboard.tsx @constants.tsx i need the files inside to be saved and fetch from the database and create apis the neccessary to remove the hardcode for users to use real userhttps://127.0.0.1:62536/static/artifacts/bb1eed2b-8b9d-4f7c-8db6-1f26e753afa9/laptop_mockup_reference_1770993242102.png?csrf=bfd1673c-5aed-4ce8-9eec-86d6817e5d04

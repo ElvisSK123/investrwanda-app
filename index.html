@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InvestRwanda | Secure Investment Marketplace</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script>
+    window.process = window.process || {};
+    window.process.env = window.process.env || {};
+    window.process.env.NODE_ENV = 'production';
+
+    window.onerror = function (message, source, lineno, colno, error) {
+      console.error("Critical InvestRwanda Error:", { message, source, lineno, colno, error });
+      return false;
+    };
+
+    window.onunhandledrejection = function (event) {
+      console.error("Unhandled Promise Rejection:", event.reason);
+    };
+  </script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --accent: #3b82f6;
+      --bg-main: #ffffff;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      scroll-behavior: smooth;
+      background-color: var(--bg-main);
+      color: #0f172a;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    .noise-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('https://grainy-gradients.vercel.app/noise.svg');
+      opacity: 0.015;
+      pointer-events: none;
+      z-index: 9999;
+      mix-blend-mode: multiply;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    @keyframes laptop-floating-3d {
+      0% {
+        transform: perspective(3000px) rotateX(12deg) rotateY(-8deg) rotateZ(1deg) translateY(0) scale(1.15);
+      }
+
+      25% {
+        transform: perspective(3000px) rotateX(15deg) rotateY(-4deg) rotateZ(0.5deg) translateY(-25px) scale(1.18);
+      }
+
+      50% {
+        transform: perspective(3000px) rotateX(10deg) rotateY(-12deg) rotateZ(1.5deg) translateY(-5px) scale(1.15);
+      }
+
+      75% {
+        transform: perspective(3000px) rotateX(13deg) rotateY(-6deg) rotateZ(-0.5deg) translateY(-18px) scale(1.18);
+      }
+
+      100% {
+        transform: perspective(3000px) rotateX(12deg) rotateY(-8deg) rotateZ(1deg) translateY(0) scale(1.15);
+      }
+    }
+
+    @keyframes laptop-intense-spin {
+      0% {
+        transform: perspective(3000px) rotateX(12deg) rotateY(-8deg) scale(1.15);
+        filter: blur(0px);
+      }
+
+      30% {
+        transform: perspective(3000px) rotateX(25deg) rotateY(160deg) scale(1.3);
+        filter: blur(2px);
+      }
+
+      60% {
+        transform: perspective(3000px) rotateX(10deg) rotateY(420deg) scale(1.4);
+        filter: blur(4px);
+      }
+
+      100% {
+        transform: perspective(3000px) rotateX(12deg) rotateY(706deg) scale(1);
+        filter: blur(0px);
+      }
+    }
+
+    @keyframes about-3d-float {
+      0% {
+        transform: perspective(2000px) rotateY(0deg) translateY(0) rotateX(0deg);
+      }
+
+      50% {
+        transform: perspective(2000px) rotateY(180deg) translateY(-30px) rotateX(10deg);
+      }
+
+      100% {
+        transform: perspective(2000px) rotateY(360deg) translateY(0) rotateX(0deg);
+      }
+    }
+
+    .about-object-3d {
+      transform-style: preserve-3d;
+      animation: about-3d-float 15s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% {
+        transform: translateX(0);
+      }
+
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    .animate-marquee-fast {
+      animation: marquee 22s linear infinite;
+    }
+
+    .laptop-screen-3d {
+      transform-style: preserve-3d;
+      animation: laptop-floating-3d 10s ease-in-out infinite;
+      transition: transform 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .laptop-screen-3d.clicked {
+      animation: laptop-intense-spin 1.2s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+    }
+
+    .mask-edges {
+      mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+    }
+
+    .premium-shadow {
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.05), 0 20px 40px -20px rgba(0, 0, 0, 0.05);
+    }
+
+    .inner-glow {
+      box-shadow: inset 0 0 0 1px rgba(226, 232, 240, 0.5);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #e2e8f0;
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #cbd5e1;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #e2e8f0;
+      border-radius: 4px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #3b82f6;
+    }
+  </style>
+
+  <link rel="stylesheet" href="/index.css">
+  <!-- Leaflet Maps API -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+
+<body class="overflow-x-hidden antialiased">
+  <div class="noise-overlay"></div>
+  <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+
+</html>

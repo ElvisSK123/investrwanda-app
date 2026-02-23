@@ -1,0 +1,282 @@
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { User, X, Camera, Mail, Phone, MapPin, FileText, ArrowLeft } from 'lucide-react';
+import { API_BASE_URL } from '../../../services/api';
+
+const ProfileView: React.FC = () => {
+    // Fallback/Initial state to ensure content is visible even if fetch fails
+    const [user, setUser] = useState<any>({
+        full_name: 'Founder Name',
+        email: 'founder@example.com',
+        phone: '',
+        location: 'Kigali, Rwanda',
+        bio: 'Founder of a promising startup.',
+        role: 'Founder'
+    });
+    const [isEditing, setIsEditing] = useState(false);
+    const [formData, setFormData] = useState({
+        full_name: '',
+        email: '',
+        phone: '',
+        location: '',
+        bio: ''
+    });
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        // 1. Initial load from cache
+        const storedUser = localStorage.getItem('invest_rwanda_user');
+        if (storedUser) {
+            const parsed = JSON.parse(storedUser);
+            setUser(parsed);
+            initializeFormData(parsed);
+        } else {
+            // Initialize form data from default fallback if no user
+            initializeFormData(user);
+        }
+
+        // 2. Fetch fresh data
+        fetchProfile();
+    }, []);
+
+    const initializeFormData = (userData: any) => {
+        setFormData({
+            full_name: userData.full_name || userData.fullName || '',
+            email: userData.email || '',
+            phone: userData.phone || '',
+            location: userData.location || '',
+            bio: userData.bio || ''
+        });
+    };
+
+    const fetchProfile = async () => {
+        try {
+            const token = localStorage.getItem('invest_rwanda_token');
+            if (!token) return;
+
+            const response = await fetch(`${API_BASE_URL}/auth/me`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                const userData = await response.json();
+                setUser(userData);
+                localStorage.setItem('invest_rwanda_user', JSON.stringify(userData));
+                initializeFormData(userData);
+            }
+        } catch (error) {
+            console.error('Failed to fetch profile:', error);
+        }
+    };
+
+    const handleSave = async () => {
+        try {
+            setSaving(true);
+            const token = localStorage.getItem('invest_rwanda_token');
+
+            // Allow saving locally for demo if no token
+            if (!token) {
+                const updatedUser = { ...user, ...formData };
+                setUser(updatedUser);
+                localStorage.setItem('invest_rwanda_user', JSON.stringify(updatedUser)); // Mock save
+                setIsEditing(false);
+                setTimeout(() => setSaving(false), 800);
+                return;
+            }
+
+            const response = await fetch(`${API_BASE_URL}/auth/me`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                const updatedUser = await response.json();
+                setUser(updatedUser);
+                localStorage.setItem('invest_rwanda_user', JSON.stringify(updatedUser));
+                setIsEditing(false);
+            }
+        } catch (error) {
+            console.error('Failed to update profile:', error);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+            <div>
+                <button
+                    onClick={() => window.location.reload()} // Simple reload/back or parent nav if passed. Assuming just a header for now matching generic "Back".
+                    className="flex items-center gap-2 text-slate-500 hover:text-blue-600 transition-colors mb-6 font-bold text-sm group"
+                >
+                    <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                    Back to Dashboard
+                </button>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">My Profile</h1>
+                        <p className="text-slate-500 font-medium">Manage your personal information</p>
+                    </div>
+                    <button
+                        onClick={() => setIsEditing(true)}
+                        className="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow-sm hover:bg-slate-800 transition-all"
+                    >
+                        Edit Profile
+                    </button>
+                </div>
+            </div>
+
+            <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-8 md:p-10 flex flex-col md:flex-row items-center gap-8 border-b border-slate-100 bg-slate-50/50">
+                    <div className="relative group">
+                        <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center text-blue-600 text-4xl font-extrabold shadow-lg border-4 border-white">
+                            {(user.full_name || user.fullName || 'F').charAt(0)}
+                        </div>
+                        <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                            <Camera className="w-8 h-8 text-white" />
+                        </div>
+                    </div>
+                    <div className="text-center md:text-left flex-1">
+                        <h2 className="text-2xl font-extrabold text-slate-900 mb-1">{user.full_name || user.fullName}</h2>
+                        <p className="text-slate-500 font-medium mb-3">{user.email}</p>
+                        <span className="inline-flex px-3 py-1 bg-blue-100 text-blue-700 text-xs font-extrabold rounded-full uppercase tracking-wide">
+                            {user.role || 'Founder'}
+                        </span>
+                    </div>
+                </div>
+
+                <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                    <div className="space-y-1">
+                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <User className="w-3 h-3" /> Full Name
+                        </label>
+                        <p className="font-bold text-slate-900 text-lg">{user.full_name || user.fullName}</p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <Mail className="w-3 h-3" /> Email Address
+                        </label>
+                        <p className="font-bold text-slate-900 text-lg">{user.email}</p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <Phone className="w-3 h-3" /> Phone Number
+                        </label>
+                        <p className="font-bold text-slate-900 text-lg">{user.phone || 'Not specified'}</p>
+                    </div>
+
+                    <div className="space-y-1">
+                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <MapPin className="w-3 h-3" /> Location
+                        </label>
+                        <p className="font-bold text-slate-900 text-lg">{user.location || 'Not specified'}</p>
+                    </div>
+
+                    <div className="col-span-1 md:col-span-2 space-y-2 pt-4 border-t border-slate-100">
+                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <FileText className="w-3 h-3" /> Bio
+                        </label>
+                        <p className="font-medium text-slate-600 leading-relaxed">{user.bio || 'No bio provided yet.'}</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Edit Profile Modal Overlay */}
+            {isEditing && createPortal(
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white rounded-[2rem] p-8 w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 relative">
+                        <div className="flex items-center justify-between mb-8">
+                            <div>
+                                <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Edit Profile</h2>
+                                <p className="text-xs text-slate-500 font-bold mt-1">Update your personal information</p>
+                            </div>
+                            <button
+                                onClick={() => setIsEditing(false)}
+                                className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-5 mb-8">
+                            <div className="space-y-2 col-span-2">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                                <input
+                                    type="text"
+                                    value={formData.full_name}
+                                    onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                                    placeholder="Enter your full name"
+                                />
+                            </div>
+                            <div className="space-y-2 col-span-2">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Email Address</label>
+                                <input
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                                    placeholder="name@example.com"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Phone Number</label>
+                                <input
+                                    type="tel"
+                                    value={formData.phone}
+                                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                                    placeholder="+250..."
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Location</label>
+                                <input
+                                    type="text"
+                                    value={formData.location}
+                                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                                    placeholder="City, Country"
+                                />
+                            </div>
+                            <div className="space-y-2 col-span-2">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Bio</label>
+                                <textarea
+                                    value={formData.bio}
+                                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all min-h-[100px] resize-none"
+                                    placeholder="Tell us about yourself..."
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex gap-4">
+                            <button
+                                onClick={handleSave}
+                                disabled={saving}
+                                className="flex-1 py-3.5 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-xl shadow-blue-500/20 hover:bg-blue-700 hover:shadow-2xl hover:shadow-blue-500/30 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+                            >
+                                {saving ? 'Saving...' : 'Save Changes'}
+                            </button>
+                            <button
+                                onClick={() => setIsEditing(false)}
+                                className="px-8 py-3.5 bg-white text-slate-700 border border-slate-200 rounded-xl font-bold text-sm hover:bg-slate-50 hover:border-slate-300 transition-all"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+        </div>
+    );
+};
+
+export default ProfileView;

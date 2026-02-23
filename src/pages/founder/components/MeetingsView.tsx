@@ -1,0 +1,425 @@
+
+import React from 'react';
+import { Meeting } from '../types';
+import {
+    Plus,
+    Calendar as CalendarIcon,
+    Video,
+    MapPin,
+    ChevronLeft,
+    ChevronRight,
+    MoreVertical,
+    Clock,
+    Mail
+} from 'lucide-react';
+import { meetingService } from '../../../services/meetingService';
+import { websocketService } from '../../../services/websocketService';
+
+const MeetingsView: React.FC = () => {
+    const [meetings, setMeetings] = React.useState<any[]>([]);
+    const [loading, setLoading] = React.useState(true);
+
+    React.useEffect(() => {
+        const fetchMeetings = async () => {
+            setLoading(true);
+            try {
+                const data = await meetingService.getMeetings();
+                if (data && Array.isArray(data.meetings)) {
+                    setMeetings(data.meetings);
+                } else {
+                    setMeetings([]);
+                }
+            } catch (error) {
+                console.error('Failed to fetch meetings:', error);
+                setMeetings([]);
+            }
+            setLoading(false);
+        };
+        fetchMeetings();
+
+        const handleNewMeeting = () => fetchMeetings();
+        websocketService.on('new_meeting_request', handleNewMeeting);
+
+        return () => {
+            websocketService.off('new_meeting_request', handleNewMeeting);
+        };
+    }, []);
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const dates = Array.from({ length: 31 }, (_, i) => i + 1);
+
+    const [selectedMeeting, setSelectedMeeting] = React.useState<any>(null);
+    const [showDetailsModal, setShowDetailsModal] = React.useState(false);
+    const [isEditing, setIsEditing] = React.useState(false);
+    const [editFormData, setEditFormData] = React.useState({
+        title: '',
+        date: '',
+        time: '',
+        description: '',
+        type: 'Virtual'
+    });
+
+    const handleMeetingClick = (meeting: any) => {
+        setSelectedMeeting(meeting);
+        const scheduledDate = new Date(meeting.scheduled_at || meeting.date);
+        setEditFormData({
+            title: meeting.title || '',
+            date: scheduledDate.toISOString().split('T')[0],
+            time: scheduledDate.toTimeString().slice(0, 5),
+            description: meeting.description || '',
+            type: meeting.meeting_type || meeting.type || 'Virtual'
+        });
+        setIsEditing(false);
+        setShowDetailsModal(true);
+    };
+
+    const [showModal, setShowModal] = React.useState(false);
+    const [formData, setFormData] = React.useState({
+        title: '',
+        date: '',
+        time: '',
+        description: '',
+        type: 'Virtual'
+    });
+
+    const handleSchedule = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!formData.title || !formData.date || !formData.time) return;
+
+        try {
+            const scheduledAt = `${formData.date}T${formData.time}:00`;
+            const user = JSON.parse(localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user') || '{}');
+            const newMeeting = await meetingService.createMeeting({
+                title: formData.title,
+                scheduled_at: scheduledAt,
+                description: formData.description,
+                meeting_type: formData.type.toLowerCase(),
+                host_id: user.id,
+                duration_minutes: 30
+            });
+            setMeetings([...meetings, newMeeting]);
+            setShowModal(false);
+            setFormData({ title: '', date: '', time: '', description: '', type: 'Virtual' });
+            alert('Meeting scheduled successfully!');
+        } catch (err) {
+            console.error(err);
+            alert('Failed to schedule meeting');
+        }
+    };
+
+    const handleCancelMeeting = async (id: string, reason: string) => {
+        try {
+            await meetingService.cancelMeeting(id, reason);
+            setMeetings(meetings.map(m => m.id === id ? { ...m, status: 'cancelled' } : m));
+            setShowDetailsModal(false);
+            alert('Meeting cancelled successfully.');
+        } catch (err) {
+            console.error(err);
+            alert('Failed to cancel meeting.');
+        }
+    };
+
+    const handleUpdateMeeting = async (id: string, updates: Partial<Meeting>) => {
+        try {
+            const updated = await meetingService.updateMeeting(id, updates);
+            setMeetings(meetings.map(m => m.id === id ? { ...m, ...updated } : m));
+            setShowDetailsModal(false);
+            alert('Meeting updated successfully.');
+        } catch (err) {
+            console.error(err);
+            alert('Failed to update meeting.');
+        }
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-800">Meeting Scheduler</h1>
+                    <p className="text-slate-500">Manage high-level institutional match-making</p>
+                </div>
+            </div>
+
+            {showModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+                    <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+                            <h2 className="text-lg font-bold text-slate-800">Schedule New Meeting</h2>
+                            <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-full text-slate-400">
+                                <ChevronLeft size={20} className="rotate-180" /> {/* Simulating close icon with existing import or add X */}
+                            </button>
+                        </div>
+                        <form onSubmit={handleSchedule} className="p-6 space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Title</label>
+                                <input
+                                    type="text"
+                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
+                                    placeholder="e.g. Initial Vetting"
+                                    value={formData.title}
+                                    onChange={e => setFormData({ ...formData, title: e.target.value })}
+                                    required
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Date</label>
+                                    <input
+                                        type="date"
+                                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
+                                        value={formData.date}
+                                        onChange={e => setFormData({ ...formData, date: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Time</label>
+                                    <input
+                                        type="time"
+                                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
+                                        value={formData.time}
+                                        onChange={e => setFormData({ ...formData, time: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Type</label>
+                                <select
+                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
+                                    value={formData.type}
+                                    onChange={e => setFormData({ ...formData, type: e.target.value })}
+                                >
+                                    <option value="Virtual">Virtual</option>
+                                    <option value="In-Person">In-Person</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description (Optional)</label>
+                                <textarea
+                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 min-h-[80px]"
+                                    placeholder="Meeting details..."
+                                    value={formData.description}
+                                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                                />
+                            </div>
+                            <div className="pt-2">
+                                <button type="submit" className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-600/20 hover:bg-blue-700 transition-all">
+                                    Confirm Schedule
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {showDetailsModal && selectedMeeting && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+                    <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+                            <h2 className="text-lg font-bold text-slate-800">Meeting Details</h2>
+                            <button onClick={() => setShowDetailsModal(false)} className="p-2 hover:bg-slate-100 rounded-full text-slate-400">
+                                <ChevronLeft size={20} className="rotate-180" />
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-4">
+                            {isEditing ? (
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Title</label>
+                                        <input
+                                            type="text"
+                                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700"
+                                            value={editFormData.title}
+                                            onChange={e => setEditFormData({ ...editFormData, title: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Date</label>
+                                            <input
+                                                type="date"
+                                                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700"
+                                                value={editFormData.date}
+                                                onChange={e => setEditFormData({ ...editFormData, date: e.target.value })}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Time</label>
+                                            <input
+                                                type="time"
+                                                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700"
+                                                value={editFormData.time}
+                                                onChange={e => setEditFormData({ ...editFormData, time: e.target.value })}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
+                                        <textarea
+                                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 min-h-[60px]"
+                                            value={editFormData.description}
+                                            onChange={e => setEditFormData({ ...editFormData, description: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="flex gap-3 pt-2 border-t border-slate-100">
+                                        <button
+                                            onClick={() => setIsEditing(false)}
+                                            className="flex-1 py-2 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-all"
+                                        >
+                                            Cancel Edit
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                handleUpdateMeeting(selectedMeeting.id, {
+                                                    title: editFormData.title,
+                                                    scheduled_at: `${editFormData.date}T${editFormData.time}:00`,
+                                                    description: editFormData.description,
+                                                    type: editFormData.type.toLowerCase() as any
+                                                });
+                                            }}
+                                            className="flex-1 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all"
+                                        >
+                                            Save Changes
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div>
+                                        <h3 className="text-xl font-bold text-slate-800">{selectedMeeting.title}</h3>
+                                        {selectedMeeting.listing_title && (
+                                            <p className="text-sm font-medium text-blue-600 mt-1">Project: {selectedMeeting.listing_title}</p>
+                                        )}
+                                        <div className="flex items-center gap-2 mt-3 text-sm text-slate-500 font-medium">
+                                            <Clock size={14} />
+                                            {new Date(selectedMeeting.scheduled_at || selectedMeeting.date).toLocaleString()}
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-1 text-sm text-slate-500 font-medium">
+                                            <Video size={14} />
+                                            {selectedMeeting.meeting_type || selectedMeeting.type || 'Virtual'}
+                                        </div>
+                                        <div className="mt-3 inline-block px-2 py-1 bg-slate-100 text-xs font-bold text-slate-600 rounded">
+                                            Status: <span className="uppercase">{selectedMeeting.status}</span>
+                                        </div>
+
+                                        {/* External Guest Contact Info */}
+                                        <div className="mt-4 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
+                                            <h4 className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2">Investor Contact</h4>
+                                            {selectedMeeting.guest_name ? (
+                                                <div>
+                                                    <p className="text-sm font-bold text-slate-800">{selectedMeeting.guest_name}</p>
+                                                    <p className="text-sm font-medium text-slate-600 flex items-center gap-2 mt-1">
+                                                        <Mail size={14} className="text-slate-400" />
+                                                        <a href={`mailto:${selectedMeeting.guest_email}`} className="hover:text-blue-600 hover:underline">{selectedMeeting.guest_email}</a>
+                                                    </p>
+                                                </div>
+                                            ) : (
+                                                <p className="text-sm text-slate-500 font-medium italic">Self-Scheduled or No Guest Data</p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {selectedMeeting.description && (
+                                        <div className="pt-4 border-t border-slate-100">
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
+                                            <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                                {selectedMeeting.description}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {selectedMeeting.status !== 'cancelled' && (
+                                        <div className="pt-4 border-t border-slate-100 flex gap-3">
+                                            <button
+                                                onClick={() => setIsEditing(true)}
+                                                className="flex-1 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-100 transition-all border border-blue-100"
+                                            >
+                                                Edit Meeting
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    const reason = prompt('Cancellation reason:');
+                                                    if (reason !== null) handleCancelMeeting(selectedMeeting.id, reason);
+                                                }}
+                                                className="flex-1 py-3 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-all border border-red-100"
+                                            >
+                                                Cancel Meeting
+                                            </button>
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-6">
+                {/* Meetings List Section */}
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <h3 className="text-lg font-bold text-slate-800">All Scheduled Meetings</h3>
+                        </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50/50 border-b border-slate-100">
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Booked On</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Scheduled Date</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Project Opportunity</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {meetings.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="p-8 text-center text-slate-500 font-medium">
+                                            No meetings scheduled yet.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    meetings.map((meeting, idx) => {
+                                        const bookedOn = meeting.created_at ? new Date(meeting.created_at) : new Date();
+                                        const scheduledDate = new Date(meeting.scheduled_at || meeting.date);
+                                        return (
+                                            <tr key={idx} className="hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => handleMeetingClick(meeting)}>
+                                                <td className="p-4 whitespace-nowrap">
+                                                    <div className="font-bold text-slate-800">{bookedOn.toLocaleDateString()}</div>
+                                                    <div className="text-xs text-slate-500 font-medium">{bookedOn.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                                </td>
+                                                <td className="p-4 whitespace-nowrap">
+                                                    <div className="font-bold text-slate-800">{scheduledDate.toLocaleDateString()}</div>
+                                                    <div className="text-xs text-slate-500 font-medium">{scheduledDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                                </td>
+                                                <td className="p-4 min-w-[200px]">
+                                                    <div className="font-bold text-slate-800 truncate max-w-[250px]">{meeting.title || meeting.listing_title || 'General Meeting'}</div>
+                                                    <div className="text-xs text-slate-500 font-medium truncate max-w-[250px]">{meeting.description || 'No description provided'}</div>
+                                                </td>
+                                                <td className="p-4 min-w-[200px]">
+                                                    {meeting.guest_name ? (
+                                                        <>
+                                                            <div className="font-bold text-slate-800">{meeting.guest_name}</div>
+                                                            <div className="text-xs text-blue-600 hover:underline" onClick={(e) => { e.stopPropagation(); window.location.href = `mailto:${meeting.guest_email}`; }}>{meeting.guest_email}</div>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md">Self-Scheduled</span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default MeetingsView;
