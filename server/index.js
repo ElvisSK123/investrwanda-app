@@ -38,11 +38,26 @@ const API_PREFIX = '/api';
 const io = initializeWebSocket(server, pool);
 
 // Middleware
+const allowedOrigins = [
+    'http://localhost:20003',
+    'http://localhost:30020',
+    'https://investrwanda-app-eight.vercel.app'
+];
+
+if (process.env.ALLOWED_ORIGINS) {
+    allowedOrigins.push(...process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()));
+}
+
 app.use(cors({
-    origin: [
-        'http://localhost:20003',
-        'http://localhost:30020'
-    ],
+    origin: function (origin, callback) {
+        // allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.indexOf(origin) === -1) {
+            const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+            return callback(new Error(msg), false);
+        }
+        return callback(null, true);
+    },
     credentials: true
 }));
 app.use(express.json());
