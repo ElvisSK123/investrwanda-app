@@ -40,22 +40,23 @@ const AccessGuard: React.FC<{
 
   const user = JSON.parse(storedUser);
   const userRole = user.role?.toUpperCase();
+  const isLocalhost = window.location.hostname === 'localhost';
 
   // 2. Check Role
   const isAllowed = allowedRoles.includes(userRole as UserRole);
 
   if (!isAllowed) {
-    // Redirect to correct dashboard based on ROLE, ensuring correct PORT
+    // Redirect to correct dashboard based on ROLE
     if (userRole === UserRole.ENTREPRENEUR) {
-      if (currentPort !== '20003') {
-        window.location.href = `http://${window.location.hostname}:20003/founder`;
+      if (isLocalhost && currentPort !== '20003') {
+        window.location.href = `http://localhost:20003/founder`;
         return null;
       }
       return <Navigate to="/founder" />;
     }
     if (userRole === UserRole.INVESTOR) {
-      if (currentPort !== '30020') {
-        window.location.href = `http://${window.location.hostname}:30020/investor`;
+      if (isLocalhost && currentPort !== '30020') {
+        window.location.href = `http://localhost:30020/investor`;
         return null;
       }
       return <Navigate to="/investor" />;
@@ -63,11 +64,9 @@ const AccessGuard: React.FC<{
     return <Navigate to="/home" replace />;
   }
 
-  // 3. Role is allowed, but are we on the right port?
-  if (currentPort !== requiredPort) {
-    // We are allowed (e.g. Admin), but on wrong port for this specific route?
-    // Redirect to the correct port for THIS route
-    window.location.href = `http://${window.location.hostname}:${requiredPort}${window.location.pathname}`;
+  // 3. Role is allowed, but are we on the right port? (Only for local development)
+  if (isLocalhost && requiredPort && currentPort !== requiredPort) {
+    window.location.href = `http://localhost:${requiredPort}${window.location.pathname}`;
     return null;
   }
 
@@ -79,7 +78,7 @@ const App: React.FC = () => {
     <BrowserRouter>
       <Routes>
         {/* Public Routes (Port 30020) */}
-        <Route path="/home" element={window.location.port === '20003' ? <Navigate to="/founder" replace /> : <PublicLayout />}>
+        <Route path="/home" element={(window.location.hostname === 'localhost' && window.location.port === '20003') ? <Navigate to="/founder" replace /> : <PublicLayout />}>
           <Route index element={<Home />} />
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="listing/:id" element={<ListingDetail />} />
@@ -127,7 +126,9 @@ const App: React.FC = () => {
 };
 
 const RootRedirect: React.FC = () => {
-  const isFounderPort = window.location.port === '20003';
+  const currentPort = window.location.port;
+  const isLocalhost = window.location.hostname === 'localhost';
+  const isFounderPort = currentPort === '20003';
   const storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
   const user = storedUser ? JSON.parse(storedUser) : null;
   const userRole = user?.role?.toUpperCase();
@@ -135,8 +136,8 @@ const RootRedirect: React.FC = () => {
   if (user) {
     // 1. Entrepreneur Logic
     if (userRole === UserRole.ENTREPRENEUR || userRole === 'FOUNDER' || userRole === 'SELLER') {
-      if (!isFounderPort) {
-        window.location.href = `http://${window.location.hostname}:20003/founder`;
+      if (isLocalhost && !isFounderPort) {
+        window.location.href = `http://localhost:20003/founder`;
         return null;
       }
       return <Navigate to="/founder" replace />;
@@ -144,8 +145,8 @@ const RootRedirect: React.FC = () => {
 
     // 2. Investor Logic
     if (userRole === UserRole.INVESTOR || userRole === UserRole.ADMIN) {
-      if (isFounderPort) {
-        window.location.href = `http://${window.location.hostname}:30020/investor`;
+      if (isLocalhost && isFounderPort) {
+        window.location.href = `http://localhost:30020/investor`;
         return null;
       }
       return <Navigate to="/investor" replace />;
@@ -153,9 +154,7 @@ const RootRedirect: React.FC = () => {
   }
 
   // Default: Go to Home
-  // If on founder port and not authorized, go to auth or home? 
-  // Founder port shouldn't really have a home, but we'll fallback to Auth if not logged in.
-  if (isFounderPort) return <Navigate to="/auth" replace />;
+  if (isLocalhost && isFounderPort) return <Navigate to="/auth" replace />;
 
   return <Navigate to="/home" replace />;
 };
