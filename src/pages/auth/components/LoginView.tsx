@@ -77,7 +77,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onSwitchToSignup, onForgotPasswor
   };
 
   return (
-    <div className="glass-effect p-6 md:p-8 rounded-3xl shadow-2xl transition-all duration-500 max-h-[90vh] flex flex-col justify-center">
+    <div className="glass-effect p-8 md:p-10 rounded-[2.5rem] shadow-2xl transition-all duration-500 max-h-[95vh] flex flex-col justify-center border border-white/10 animate-in fade-in zoom-in-95 duration-500">
       <div className="text-center mb-6">
         {isFounderPort ? (
           <>
@@ -167,7 +167,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onSwitchToSignup, onForgotPasswor
               <div className="w-full border-t border-white/10"></div>
             </div>
             <div className="relative flex justify-center">
-              <span className="bg-[#1e293b] px-3 py-0.5 rounded-full text-[10px] font-bold tracking-widest text-blue-200/60 border border-white/10 uppercase">OR</span>
+              <span className="bg-slate-900 px-3 py-0.5 rounded-full text-[10px] font-bold tracking-widest text-blue-200/60 border border-white/10 uppercase">OR</span>
             </div>
           </div>
 
@@ -177,7 +177,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onSwitchToSignup, onForgotPasswor
             className="w-full bg-white/5 border border-white/10 text-white/40 font-medium py-2.5 rounded-xl cursor-not-allowed flex items-center justify-center gap-3 mb-6 text-sm"
           >
             <img src="https://www.gstatic.com/images/branding/googleg/1x/googleg_standard_color_128dp.png" className="w-4 h-4 opacity-40" alt="Google" />
-            Continue with Google 
+            Continue with Google
           </button>
 
           <div className="text-center">

@@ -88,6 +88,7 @@ const normalizeListing = (listing: any): Listing => {
     const imageUrl = getFullImageUrl(rawImageUrl);
 
     return {
+        ...listing,
         id: String(listing.id),
         title: listing.title || '',
         category: listing.category || '',
@@ -98,9 +99,10 @@ const normalizeListing = (listing: any): Listing => {
             sector: listing.sector || '',
             cell: listing.cell || '',
             village: listing.village || '',
-            latitude: parseFloat(listing.latitude),
-            longitude: parseFloat(listing.longitude)
+            latitude: listing.latitude ? parseFloat(listing.latitude) : undefined,
+            longitude: listing.longitude ? parseFloat(listing.longitude) : undefined
         },
+        locationString: listing.province && listing.district ? `${listing.province}, ${listing.district}` : (listing.location || 'Rwanda'),
         asking: listing.asking_price || listing.asking || listing.funding_needed || '',
         roi: listing.roi || listing.expected_roi || '',
         status: listing.status || 'Published',

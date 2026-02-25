@@ -2,7 +2,10 @@
 import React, { useState } from 'react';
 import { authService } from '../../../services/authService';
 import { UserRole, User } from '../../../types';
-import { User as UserIcon, Briefcase, Mail, Building, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { MapPin, User as UserIcon, Briefcase, Mail, Building, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { COUNTRIES } from '../../../utils/countries';
+// ... existing imports ...
+// (Note: I'll adjust the imports in the actual replace call below)
 
 interface SignupViewProps {
   onSwitchToLogin: () => void;
@@ -13,6 +16,7 @@ interface SignupViewProps {
 
 const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComplete, initialRole, isFounderPort }) => {
   const [step, setStep] = useState(1);
+  const [showCountryList, setShowCountryList] = useState(false);
   const [role, setRole] = useState<UserRole>(isFounderPort ? UserRole.ENTREPRENEUR : (initialRole || UserRole.INVESTOR));
   const [formData, setFormData] = useState({
     fullName: '',
@@ -74,7 +78,7 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
   const roles = isFounderPort ? allRoles : allRoles.filter(r => r.id === UserRole.INVESTOR);
 
   return (
-    <div className="glass-effect p-5 md:p-6 rounded-[2.5rem] shadow-2xl transition-all duration-500 max-h-[98vh] flex flex-col w-full">
+    <div className="glass-effect p-8 md:p-10 rounded-[2.5rem] shadow-2xl transition-all duration-500 max-h-[98vh] flex flex-col w-full border border-white/10">
       <div className="flex items-center gap-3 mb-3">
         {step > 1 && (
           <button onClick={() => setStep(step - 1)} className="p-1 hover:bg-white/5 rounded-full text-blue-400 transition-colors">
@@ -94,7 +98,7 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
         <div className="space-y-3 animate-in fade-in slide-in-from-right-4 duration-500">
           {!isFounderPort && (
             <>
-              <p className="text-blue-200/50 text-[9px] font-bold tracking-[0.2em] uppercase ml-1">I AM AN...</p>
+              <p className="text-blue-200/50 text-[9px] font-bold tracking-[0.2em] uppercase ml-1">I am an...</p>
 
               <div className="grid grid-cols-1 gap-2">
                 {roles.map((r) => (
@@ -157,13 +161,51 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
       {step === 2 && (
         <div className="space-y-3 animate-in fade-in slide-in-from-right-4 duration-500">
           <div className="grid grid-cols-1 gap-2">
-            <input
-              name="country"
-              placeholder="Country / Location"
-              className="w-full bg-white/5 border border-white/10 rounded-2xl py-2.5 px-4 text-white text-sm"
-              value={formData.country}
-              onChange={handleInputChange}
-            />
+            {/* Custom Searchable Country Dropdown */}
+            <div className="relative group">
+              <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 group-focus-within:text-blue-300 transition-colors z-10" />
+
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search Country / Location..."
+                  className="w-full bg-white/5 border border-white/10 rounded-2xl py-2.5 pl-10 pr-4 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:bg-white/10 transition-all placeholder-blue-200/20"
+                  value={formData.country}
+                  onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                  onFocus={() => setShowCountryList(true)}
+                />
+
+                {showCountryList && (
+                  <div className="absolute top-full left-0 right-0 mt-2 max-h-48 overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl z-50 py-2 scrollbar-thin scrollbar-thumb-white/10">
+                    {COUNTRIES.filter(c => c.toLowerCase().includes(formData.country.toLowerCase())).length > 0 ? (
+                      COUNTRIES.filter(c => c.toLowerCase().includes(formData.country.toLowerCase())).map(country => (
+                        <button
+                          key={country}
+                          className="w-full px-5 py-2.5 text-left text-sm text-blue-100 hover:bg-blue-600/20 hover:text-white transition-colors flex items-center justify-between group/item"
+                          onClick={() => {
+                            setFormData({ ...formData, country });
+                            setShowCountryList(false);
+                          }}
+                        >
+                          {country}
+                          {formData.country === country && <CheckCircle className="w-3 h-3 text-blue-500" />}
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-5 py-3 text-xs text-blue-200/30 italic text-center">No results found</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Overlay to close dropdown when clicking outside simplified for this view */}
+              {showCountryList && (
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowCountryList(false)}
+                ></div>
+              )}
+            </div>
 
             <input
               name="phone"

@@ -16,7 +16,7 @@ const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({ onBackToLogin }
   };
 
   return (
-    <div className="glass-effect p-8 rounded-3xl text-center">
+    <div className="glass-effect p-8 md:p-10 rounded-[2.5rem] shadow-2xl text-center border border-white/10 animate-in fade-in zoom-in-95 duration-500">
       {!isSent ? (
         <>
           <h2 className="text-2xl font-bold text-white mb-4">Reset Password</h2>
@@ -26,8 +26,8 @@ const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({ onBackToLogin }
           <form onSubmit={handleReset} className="space-y-6">
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-400" />
-              <input 
-                type="email" 
+              <input
+                type="email"
                 required
                 placeholder="Email Address"
                 className="w-full bg-white/5 border border-white/10 rounded-xl py-3.5 pl-12 text-white"

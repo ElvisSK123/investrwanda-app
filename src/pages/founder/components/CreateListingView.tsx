@@ -64,7 +64,52 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
     const [formData, setFormData] = useState<InvestmentFormData>(INITIAL_DATA);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
+    const [isFirstLoad, setIsFirstLoad] = useState(true);
 
+    // Populate form data if editing
+    React.useEffect(() => {
+        if (editListing && isFirstLoad) {
+            console.log('Populating edit data:', editListing);
+            setFormData({
+                ...INITIAL_DATA,
+                title: editListing.title || '',
+                investmentType: editListing.investmentType || 'Startup',
+                category: editListing.category || '',
+                location: editListing.locationString || '',
+                province: editListing.location?.province || '',
+                district: editListing.location?.district || '',
+                sector: editListing.location?.sector || '',
+                cell: editListing.location?.cell || '',
+                village: editListing.location?.village || '',
+                capitalRequired: editListing.fundingNeeded || editListing.asking || '',
+                minimumInvestment: editListing.minimumInvestment || '',
+                expectedRoi: editListing.expectedRoi || editListing.roi?.toString() || '',
+                investmentDuration: editListing.duration || '',
+                valuation: editListing.valuation || '',
+                riskLevel: (editListing.riskLevel as any) || 'Medium',
+                executiveSummary: editListing.description || '',
+                problem: editListing.problem || editListing.problemSolution || '',
+                solution: editListing.solution || '',
+                whyThisOpportunity: editListing.valueProposition || '',
+                competitiveAdvantage: editListing.competitiveAdvantage || '',
+                productDescription: editListing.productDescription || '',
+                marketOpportunity: editListing.marketOpportunity || '',
+                expansionVision: editListing.expansionVision || '',
+                structureType: editListing.structureType || '',
+                revenueYear1: editListing.revenueYear1 || '',
+                revenueYear2: editListing.revenueYear2 || '',
+                revenueYear3: editListing.revenueYear3 || '',
+                growth: editListing.financials?.growth || '',
+                margin: editListing.financials?.margin || '',
+                forecast: editListing.financials?.forecast || '',
+                performanceSummary: editListing.financials?.performanceSummary || '',
+                breakEvenTimeline: editListing.breakEvenTimeline || '',
+                useOfFunds: editListing.useOfFunds || '',
+                reportingFrequency: editListing.reportingFrequency || '',
+            });
+            setIsFirstLoad(false);
+        }
+    }, [editListing, isFirstLoad]);
     const updateFormData = (data: Partial<InvestmentFormData>) => {
         setFormData(prev => ({ ...prev, ...data }));
     };
@@ -187,8 +232,12 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 ]
             };
 
-            // 3. Create Listing
-            await listingService.createListing(apiData as any);
+            // 3. Create or Update Listing
+            if (editListing) {
+                await listingService.updateListing(editListing.id, apiData as any);
+            } else {
+                await listingService.createListing(apiData as any);
+            }
 
             setIsSuccess(true);
             setTimeout(() => onBack(), 2000);

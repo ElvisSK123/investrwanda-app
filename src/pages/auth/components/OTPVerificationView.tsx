@@ -25,7 +25,7 @@ const OTPVerificationView: React.FC<OTPVerificationViewProps> = ({ onVerified })
     };
 
     return (
-        <div className="glass-effect p-8 md:p-10 rounded-[2.5rem] shadow-2xl w-full max-w-md animate-in fade-in slide-in-from-bottom-8 duration-700">
+        <div className="glass-effect p-8 md:p-10 rounded-[2.5rem] shadow-2xl w-full max-w-md animate-in fade-in slide-in-from-bottom-8 duration-700 border border-white/10">
             <div className="text-center mb-8">
                 <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-400">
                     <CheckCircle className="w-8 h-8" />

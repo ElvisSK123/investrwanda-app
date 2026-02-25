@@ -7,33 +7,63 @@ export interface Listing {
   category: string;
   fundingGoal: number;
   roi: number;
-  location: string;
-  province: string;
-  district: string;
-  sector: string;
-  cell: string;
-  village: string;
+  location: {
+    province: string;
+    district: string;
+    sector: string;
+    cell: string;
+    village: string;
+    latitude?: number;
+    longitude?: number;
+  };
+  locationString?: string; // For UI display
   status: ListingStatus;
   createdAt: string;
   views: number;
   saves: number;
   clicks: number;
   requests: number;
+
+  // Form Fields for Editing
+  investmentType?: string;
+  fundingNeeded?: string;
+  asking?: string;
+  minimumInvestment?: string;
+  expectedRoi?: string;
+  duration?: string;
+  valuation?: string;
+  riskLevel?: 'Low' | 'Medium' | 'High';
+  description?: string;
+  problem?: string;
+  solution?: string;
+  problemSolution?: string;
+  valueProposition?: string;
+  competitiveAdvantage?: string;
+  productDescription?: string;
+  marketOpportunity?: string;
+  expansionVision?: string;
+  structureType?: string;
+  revenueYear1?: string;
+  revenueYear2?: string;
+  revenueYear3?: string;
+  performanceSummary?: string;
+  breakEvenTimeline?: string;
+  useOfFunds?: string;
+  reportingFrequency?: string;
+  financials?: {
+    revenue?: string;
+    revenueYear1?: string;
+    revenueYear2?: string;
+    revenueYear3?: string;
+    growth?: string;
+    margin?: string;
+    forecast?: string;
+    performanceSummary?: string;
+  };
 }
 
-export type UserRole = 'Founder' | 'Co-Founder' | 'Finance Manager' | 'Legal Advisor' | 'Marketing';
 
-export interface TeamMember {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  avatar: string;
-  status: 'Active' | 'Invited';
-  lastActive: string;
-}
-
-export type DashboardTab = 'listings' | 'members' | 'analytics' | 'create' | 'profile' | 'organisations' | 'settings' | 'users' | 'meetings' | 'messages';
+export type DashboardTab = 'listings' | 'users' | 'meetings' | 'messages' | 'analytics' | 'create' | 'profile' | 'organisations' | 'settings';
 
 export interface InvestmentFormData {
   // Section 1: Basic Information
@@ -110,9 +140,10 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'Admin' | 'Reviewer' | 'Compliance Officer' | UserRole; // Extended to include specific admin roles
+  role: 'Admin' | 'Reviewer' | 'Compliance Officer' | 'Founder' | 'Investor'; // Updated role types
   status: 'Active' | 'Inactive' | 'Suspended';
   lastActive: string;
+  joinedDate: string;
   badge?: string;
 }
 

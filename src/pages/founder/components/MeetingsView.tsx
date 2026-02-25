@@ -18,6 +18,7 @@ import { websocketService } from '../../../services/websocketService';
 const MeetingsView: React.FC = () => {
     const [meetings, setMeetings] = React.useState<any[]>([]);
     const [loading, setLoading] = React.useState(true);
+    const [activeMeetingTab, setActiveMeetingTab] = React.useState<'active' | 'past'>('active');
 
     React.useEffect(() => {
         const fetchMeetings = async () => {
@@ -123,12 +124,26 @@ const MeetingsView: React.FC = () => {
             const updated = await meetingService.updateMeeting(id, updates);
             setMeetings(meetings.map(m => m.id === id ? { ...m, ...updated } : m));
             setShowDetailsModal(false);
-            alert('Meeting updated successfully.');
+            if (updates.status === 'Completed') {
+                alert('Meeting marked as completed and moved to Past Meetings.');
+            } else {
+                alert('Meeting updated successfully.');
+            }
         } catch (err) {
             console.error(err);
             alert('Failed to update meeting.');
         }
     };
+
+    const activeMeetings = meetings.filter(m =>
+        m.status !== 'Completed' && m.status !== 'cancelled' && m.status !== 'Cancelled'
+    );
+
+    const pastMeetings = meetings.filter(m =>
+        m.status === 'Completed' || m.status === 'cancelled' || m.status === 'Cancelled'
+    );
+
+    const displayMeetings = activeMeetingTab === 'active' ? activeMeetings : pastMeetings;
 
     return (
         <div className="space-y-6">
@@ -329,23 +344,32 @@ const MeetingsView: React.FC = () => {
                                         </div>
                                     )}
 
-                                    {selectedMeeting.status !== 'cancelled' && (
-                                        <div className="pt-4 border-t border-slate-100 flex gap-3">
+                                    {selectedMeeting.status !== 'cancelled' && selectedMeeting.status !== 'Cancelled' && selectedMeeting.status !== 'Completed' && (
+                                        <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
                                             <button
-                                                onClick={() => setIsEditing(true)}
-                                                className="flex-1 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-100 transition-all border border-blue-100"
+                                                onClick={() => handleUpdateMeeting(selectedMeeting.id, { status: 'Completed' })}
+                                                className="w-full py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
                                             >
-                                                Edit Meeting
+                                                <CheckCircle2 size={18} />
+                                                Confirm Meeting Done
                                             </button>
-                                            <button
-                                                onClick={() => {
-                                                    const reason = prompt('Cancellation reason:');
-                                                    if (reason !== null) handleCancelMeeting(selectedMeeting.id, reason);
-                                                }}
-                                                className="flex-1 py-3 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-all border border-red-100"
-                                            >
-                                                Cancel Meeting
-                                            </button>
+                                            <div className="flex gap-3">
+                                                <button
+                                                    onClick={() => setIsEditing(true)}
+                                                    className="flex-1 py-3 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-100 transition-all border border-blue-100"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        const reason = prompt('Cancellation reason:');
+                                                        if (reason !== null) handleCancelMeeting(selectedMeeting.id, reason);
+                                                    }}
+                                                    className="flex-1 py-3 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-all border border-red-100"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
                                         </div>
                                     )}
                                 </>
@@ -359,8 +383,19 @@ const MeetingsView: React.FC = () => {
                 {/* Meetings List Section */}
                 <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                     <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <h3 className="text-lg font-bold text-slate-800">All Scheduled Meetings</h3>
+                        <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+                            <button
+                                onClick={() => setActiveMeetingTab('active')}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeMeetingTab === 'active' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                Active Meetings ({activeMeetings.length})
+                            </button>
+                            <button
+                                onClick={() => setActiveMeetingTab('past')}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeMeetingTab === 'past' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                Past Meetings ({pastMeetings.length})
+                            </button>
                         </div>
                     </div>
 
@@ -368,46 +403,55 @@ const MeetingsView: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50/50 border-b border-slate-100">
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Booked On</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Investor</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Project / Meeting Title</th>
                                     <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Scheduled Date</th>
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Project Opportunity</th>
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {meetings.length === 0 ? (
+                                {displayMeetings.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="p-8 text-center text-slate-500 font-medium">
-                                            No meetings scheduled yet.
+                                        <td colSpan={4} className="p-12 text-center">
+                                            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                <CalendarIcon className="w-8 h-8 text-slate-300" />
+                                            </div>
+                                            <p className="text-slate-500 font-bold">No {activeMeetingTab} meetings found.</p>
+                                            <p className="text-slate-400 text-sm mt-1">Meetings you schedule or complete will appears here.</p>
                                         </td>
                                     </tr>
                                 ) : (
-                                    meetings.map((meeting, idx) => {
-                                        const bookedOn = meeting.created_at ? new Date(meeting.created_at) : new Date();
+                                    displayMeetings.map((meeting, idx) => {
                                         const scheduledDate = new Date(meeting.scheduled_at || meeting.date);
+                                        const isPast = activeMeetingTab === 'past';
+
                                         return (
-                                            <tr key={idx} className="hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => handleMeetingClick(meeting)}>
-                                                <td className="p-4 whitespace-nowrap">
-                                                    <div className="font-bold text-slate-800">{bookedOn.toLocaleDateString()}</div>
-                                                    <div className="text-xs text-slate-500 font-medium">{bookedOn.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                                                </td>
-                                                <td className="p-4 whitespace-nowrap">
-                                                    <div className="font-bold text-slate-800">{scheduledDate.toLocaleDateString()}</div>
-                                                    <div className="text-xs text-slate-500 font-medium">{scheduledDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                                                </td>
-                                                <td className="p-4 min-w-[200px]">
-                                                    <div className="font-bold text-slate-800 truncate max-w-[250px]">{meeting.title || meeting.listing_title || 'General Meeting'}</div>
-                                                    <div className="text-xs text-slate-500 font-medium truncate max-w-[250px]">{meeting.description || 'No description provided'}</div>
-                                                </td>
-                                                <td className="p-4 min-w-[200px]">
+                                            <tr key={idx} className="hover:bg-slate-50 transition-colors group cursor-pointer border-b border-slate-50" onClick={() => handleMeetingClick(meeting)}>
+                                                <td className="p-4">
                                                     {meeting.guest_name ? (
-                                                        <>
-                                                            <div className="font-bold text-slate-800">{meeting.guest_name}</div>
-                                                            <div className="text-xs text-blue-600 hover:underline" onClick={(e) => { e.stopPropagation(); window.location.href = `mailto:${meeting.guest_email}`; }}>{meeting.guest_email}</div>
-                                                        </>
+                                                        <div>
+                                                            <div className="font-bold text-slate-800 text-sm">{meeting.guest_name}</div>
+                                                            <div className="text-xs text-slate-500 font-medium">{meeting.guest_email}</div>
+                                                        </div>
                                                     ) : (
                                                         <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md">Self-Scheduled</span>
                                                     )}
+                                                </td>
+                                                <td className="p-4">
+                                                    <div className="font-bold text-slate-800 text-sm truncate max-w-[200px]">{meeting.listing_title || meeting.title || 'General Meeting'}</div>
+                                                    <div className="text-xs text-slate-500 font-medium truncate max-w-[200px]">{meeting.description || 'No additional details'}</div>
+                                                </td>
+                                                <td className="p-4 whitespace-nowrap">
+                                                    <div className="font-bold text-slate-800 text-sm">{scheduledDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                                                    <div className="text-xs text-slate-500 font-medium">{scheduledDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                                </td>
+                                                <td className="p-4 text-center">
+                                                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${meeting.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' :
+                                                            meeting.status === 'cancelled' || meeting.status === 'Cancelled' ? 'bg-red-100 text-red-700' :
+                                                                'bg-blue-100 text-blue-700'
+                                                        }`}>
+                                                        {meeting.status}
+                                                    </span>
                                                 </td>
                                             </tr>
                                         );

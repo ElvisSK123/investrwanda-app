@@ -3,7 +3,6 @@ import { DashboardTab } from './types';
 
 import Layout from './components/Layout';
 import ListingsView from './components/ListingsView';
-import MembersView from './components/MembersView';
 import AnalyticsView from './components/AnalyticsView';
 import CreateListingView from './components/CreateListingView';
 import ProfileView from './components/ProfileView';
@@ -73,8 +72,6 @@ const FounderDashboard: React.FC = () => {
     switch (activeTab) {
       case 'listings':
         return <ListingsView onNavigate={handleNavigate} />;
-      case 'members':
-        return <MembersView />;
       case 'analytics':
         return <AnalyticsView />;
       case 'create':

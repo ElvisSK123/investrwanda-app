@@ -18,9 +18,7 @@ export enum Sector {
 export enum InvestmentType {
     Startup = 'Startup',
     ExistingBusiness = 'Existing Business',
-    RealEstate = 'Real Estate Property',
     ProjectDevelopment = 'Project/Development',
-    Government = 'Government'
 }
 
 export interface Document {
@@ -132,4 +130,6 @@ export interface FilterState {
     sectors: Sector[];
     type: InvestmentType | 'All';
     location: string | 'All';
+    minBudget: number;
+    maxBudget: number;
 }

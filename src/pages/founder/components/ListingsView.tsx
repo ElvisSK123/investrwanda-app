@@ -22,6 +22,8 @@ import { listingService } from '../../../services/listingService';
 import { analyticsService } from '../../../services/analyticsService';
 import { API_BASE_URL } from '../../../services/api';
 import { formatCurrency } from '../../../utils/formatCurrency';
+import { dealService } from '../../../services/dealService';
+import { notificationService } from '../../../services/notificationService';
 
 interface ListingsViewProps {
   onNavigate?: (tab: string, data?: any) => void;
@@ -43,6 +45,15 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
   const [statusMenuId, setStatusMenuId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showDealModal, setShowDealModal] = useState(false);
+  const [dealFormData, setDealFormData] = useState({
+    investor_name: '',
+    investor_email: '',
+    amount: 0,
+    deal_type: 'Equity' as 'Equity' | 'Profit Share' | 'Asset Purchase',
+    confirmed_at: new Date().toISOString().split('T')[0],
+    notes: ''
+  });
   const statusMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -84,27 +95,27 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
   const fetchListings = async () => {
     try {
       setLoading(true);
-      const response = await listingService.getAllListings();
-      const rawListings = (response && Array.isArray(response.listings)) ? response.listings : [];
-      const mappedListings: Listing[] = rawListings.map((item: any) => ({
-        id: item.id?.toString() || Math.random().toString(),
-        title: item.title || 'Untitled Opportunity',
-        category: item.category || 'Uncategorized',
-        fundingGoal: parseFloat(item.asking?.toString().replace(/[^0-9.]/g, '') || '0'),
-        roi: parseFloat(item.roi?.toString().replace(/[^0-9.]/g, '') || '0'),
-        location: item.location ? `${item.location.province || ''}, ${item.location.district || ''}` : 'Rwanda',
-        province: item.location?.province || '',
-        district: item.location?.district || '',
-        sector: item.location?.sector || '',
-        cell: item.location?.cell || '',
-        village: item.location?.village || '',
-        status: (item.status === 'Approved' ? 'Published' : (item.status === 'Pending Review' ? 'Published' : (item.status || 'Draft'))) as ListingStatus,
+      // Get the currently logged-in user
+      const userStr = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
+      const currentUser = userStr ? JSON.parse(userStr) : null;
+
+      if (!currentUser?.id) {
+        console.error('No founder ID found');
+        setLoading(false);
+        return;
+      }
+
+      const response = await listingService.getFounderListings(currentUser.id);
+      const mappedListings: Listing[] = (response && Array.isArray(response.listings)) ? response.listings.map((item: any) => ({
+        ...item,
+        fundingGoal: parseFloat(item.asking_price || item.asking || item.funding_needed || '0'),
+        roi: parseFloat(item.roi || item.expected_roi || '0'),
         createdAt: new Date(item.created_at || Date.now()).toLocaleDateString(),
         views: item.views || 0,
         saves: 0,
         clicks: 0,
         requests: 0
-      }));
+      })) : [];
       setListings(mappedListings);
     } catch (error) {
       console.error('Failed to fetch listings:', error);
@@ -165,6 +176,52 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
   const getStatusOption = (status: ListingStatus) =>
     STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
 
+  const handleConfirmDeal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedListing) return;
+
+    setUpdatingId(selectedListing.id);
+    try {
+      // 1. Confirm Deal via Service
+      await dealService.confirmDeal({
+        ...dealFormData,
+        listing_id: selectedListing.id
+      });
+
+      // 2. Update Listing Status
+      await listingService.updateStatus(selectedListing.id, 'Deal Closed');
+
+      // 3. Update Local State
+      setListings(prev => prev.map(l => l.id === selectedListing.id ? { ...l, status: 'Deal Closed' } : l));
+      setSelectedListing(prev => prev ? { ...prev, status: 'Deal Closed' } : null);
+
+      // 4. Optimistic Stat Update (Immediate UI response)
+      setStats(prev => ({
+        ...prev,
+        deals: prev.deals + 1,
+        dealsTrend: `+${prev.deals + 1}`
+      }));
+
+      // 5. Analytics Tracking
+      try {
+        await analyticsService.trackDealConfirmation(selectedListing.id, dealFormData.amount);
+      } catch (trackErr) {
+        console.warn('Analytics tracking failed:', trackErr);
+      }
+
+      setShowDealModal(false);
+      alert('Deal successfully confirmed! Investor has been notified.');
+
+      // 6. Background Sync
+      fetchStats();
+    } catch (err) {
+      console.error('Failed to confirm deal:', err);
+      alert('Failed to confirm deal. Please check the investor details and try again.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-end">
@@ -214,7 +271,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
                     >
                       <td className="px-6 py-4">
                         <p className="font-semibold text-slate-800 text-sm">{item.title}</p>
-                        <p className="text-xs text-slate-500">{item.category} • {item.location}</p>
+                        <p className="text-xs text-slate-500">{item.category} • {item.locationString || 'Rwanda'}</p>
                       </td>
 
                       {/* Clickable Status Badge */}
@@ -350,7 +407,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-slate-500">Location</span>
-                  <span className="text-sm font-medium text-slate-700">{selectedListing.location}</span>
+                  <span className="text-sm font-medium text-slate-700">{selectedListing.locationString || 'Rwanda'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-slate-500">Created</span>
@@ -360,6 +417,20 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
 
               {/* Action Buttons */}
               <div className="space-y-2">
+                {selectedListing.status === 'Published' && (
+                  <button
+                    onClick={() => {
+                      setDealFormData({
+                        ...dealFormData,
+                        amount: selectedListing.fundingGoal
+                      });
+                      setShowDealModal(true);
+                    }}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 mb-4"
+                  >
+                    <CheckCircle2 size={16} /> Mark Deal as Confirmed
+                  </button>
+                )}
                 <button
                   onClick={(e) => handleViewPublic(selectedListing.id, e)}
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 text-sm font-bold hover:bg-blue-100 transition-colors"
@@ -385,6 +456,117 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
           </div>
         )}
       </div>
+
+      {/* Deal Confirmation Modal */}
+      {showDealModal && selectedListing && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl w-full max-w-lg shadow-[0_32px_64px_-16px_rgba(0,0,0,0.2)] overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800">Confirm Closed Deal</h2>
+                <p className="text-xs text-slate-500 font-medium">Official investment record for {selectedListing.title}</p>
+              </div>
+              <button onClick={() => setShowDealModal(false)} className="p-2 hover:bg-white rounded-full text-slate-400 transition-colors shadow-sm">
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmDeal} className="p-8 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investor Name</label>
+                  <input
+                    type="text"
+                    required
+                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
+                    placeholder="e.g. John Smith"
+                    value={dealFormData.investor_name}
+                    onChange={e => setDealFormData({ ...dealFormData, investor_name: e.target.value })}
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investor Email</label>
+                  <input
+                    type="email"
+                    required
+                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
+                    placeholder="investor@example.com"
+                    value={dealFormData.investor_email}
+                    onChange={e => setDealFormData({ ...dealFormData, investor_email: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Deal Amount ($)</label>
+                  <input
+                    type="number"
+                    required
+                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
+                    value={dealFormData.amount}
+                    onChange={e => setDealFormData({ ...dealFormData, amount: parseFloat(e.target.value) })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investment Type</label>
+                  <select
+                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner appearance-none cursor-pointer"
+                    value={dealFormData.deal_type}
+                    onChange={e => setDealFormData({ ...dealFormData, deal_type: e.target.value as any })}
+                  >
+                    <option value="Equity">Equity</option>
+                    <option value="Profit Share">Profit Share</option>
+                    <option value="Asset Purchase">Asset Purchase</option>
+                  </select>
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Confirmation Date</label>
+                  <input
+                    type="date"
+                    required
+                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
+                    value={dealFormData.confirmed_at}
+                    onChange={e => setDealFormData({ ...dealFormData, confirmed_at: e.target.value })}
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investment Notes (Optional)</label>
+                  <textarea
+                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner min-h-[100px] resize-none"
+                    placeholder="Details about the deal terms..."
+                    value={dealFormData.notes}
+                    onChange={e => setDealFormData({ ...dealFormData, notes: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowDealModal(false)}
+                  className="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl text-sm font-bold hover:bg-slate-200 transition-all border border-slate-200/50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingId === selectedListing.id}
+                  className="flex-[2] py-4 bg-blue-600 text-white rounded-2xl text-sm font-bold hover:bg-blue-700 transition-all shadow-xl shadow-blue-600/30 flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  {updatingId === selectedListing.id ? (
+                    <Loader2 className="animate-spin" size={18} />
+                  ) : (
+                    <CheckCircle2 size={18} />
+                  )}
+                  Confirm Official Deal
+                </button>
+              </div>
+
+              <p className="text-[10px] text-center text-slate-400 font-medium px-4">
+                By confirming, this project will be marked as closed and the investor will receive a professional notification for verification.
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

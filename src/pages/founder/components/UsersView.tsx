@@ -3,11 +3,11 @@ import React, { useState, useEffect } from 'react';
 import {
     Search,
     MoreHorizontal,
-    ShieldCheck,
     UserX,
     Key,
     Mail,
-    Filter
+    Filter,
+    Calendar
 } from 'lucide-react';
 import DataTable from './DataTable';
 import { User } from '../types';
@@ -33,7 +33,8 @@ const UsersView: React.FC = () => {
                     email: u.email,
                     role: (u.role as any) || 'Reviewer',
                     status: u.status || 'Active',
-                    lastActive: new Date(u.last_active_at || u.created_at || Date.now()).toLocaleDateString(),
+                    joinedDate: new Date(u.created_at || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                    lastActive: new Date(u.last_active_at || u.created_at || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
                     badge: u.role === 'admin' ? 'Official' : undefined
                 }));
                 setUsers(mappedUsers);
@@ -71,26 +72,23 @@ const UsersView: React.FC = () => {
             )
         },
         {
-            header: 'Verification',
-            accessor: (u: any) => (
+            header: 'Status',
+            accessor: (u: User) => (
                 <div className="flex items-center gap-2">
-                    {u.badge ? (
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-full uppercase tracking-tight">
-                            <ShieldCheck size={12} /> {u.badge}
-                        </span>
-                    ) : (
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Standard</span>
-                    )}
+                    <div className={`w-1.5 h-1.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`}></div>
+                    <span className={`text-xs font-semibold ${u.status === 'Active' ? 'text-emerald-600' : 'text-slate-500'}`}>
+                        {u.status}
+                    </span>
                 </div>
             )
         },
         {
-            header: 'Status',
+            header: 'Joined Date',
             accessor: (u: User) => (
-                <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${u.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-400'
-                    }`}>
-                    {u.status}
-                </span>
+                <div className="flex items-center gap-2 text-slate-500">
+                    <Calendar size={12} className="text-slate-400" />
+                    <span>{u.joinedDate}</span>
+                </div>
             )
         },
         { header: 'Last Activity', accessor: 'lastActive' as keyof User },
@@ -187,14 +185,14 @@ const UsersView: React.FC = () => {
                             <Filter size={18} />
                         </button>
                     </div>
-                    <div className="flex gap-8 text-xs font-bold uppercase tracking-[0.1em]">
+                    <div className="flex gap-8 text-xs font-bold">
                         <div className="text-center">
-                            <p className="text-slate-400 mb-1">Total</p>
-                            <p className="text-slate-900">{users.length.toLocaleString()}</p>
+                            <p className="text-slate-400 mb-1">Total Users</p>
+                            <p className="text-slate-900 text-lg">{users.length.toLocaleString()}</p>
                         </div>
                         <div className="text-center">
-                            <p className="text-slate-400 mb-1">Active</p>
-                            <p className="text-emerald-600">{users.filter(u => u.status === 'Active').length.toLocaleString()}</p>
+                            <p className="text-slate-400 mb-1">Active Now</p>
+                            <p className="text-emerald-600 text-lg">{users.filter(u => u.status === 'Active').length.toLocaleString()}</p>
                         </div>
                     </div>
                 </div>

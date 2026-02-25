@@ -20,7 +20,7 @@ const DataTable = <T,>({ data, columns, onRowClick }: DataTableProps<T>) => {
                 <thead className="bg-slate-50/50 border-b border-slate-200">
                     <tr>
                         {columns.map((col, idx) => (
-                            <th key={idx} className={`px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider ${col.className}`}>
+                            <th key={idx} className={`px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider ${col.className}`}>
                                 {col.header}
                             </th>
                         ))}

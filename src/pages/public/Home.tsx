@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Hero from '../../components/Hero';
 import Features from '../../components/Features';
+import WhyInvest from '../../components/WhyInvestinrwanda';
 
 /**
  * Public Home/Landing Page
@@ -21,6 +22,7 @@ const Home: React.FC = () => {
         <>
             <Hero onEnterMarketplace={openMarketplace} />
             <div className="bg-white">
+                <WhyInvest />
                 <Features />
             </div>
             <section className="py-24 px-6 bg-white">

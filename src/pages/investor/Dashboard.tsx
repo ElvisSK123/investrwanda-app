@@ -77,7 +77,9 @@ const InvestorDashboard: React.FC = () => {
     search: '',
     sectors: [],
     type: 'All',
-    location: 'All'
+    location: 'All',
+    minBudget: 0,
+    maxBudget: 1000000000
   });
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
@@ -87,6 +89,8 @@ const InvestorDashboard: React.FC = () => {
   const [isSectorDropdownOpen, setIsSectorDropdownOpen] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
+  const [isBudgetDropdownOpen, setIsBudgetDropdownOpen] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -95,6 +99,8 @@ const InvestorDashboard: React.FC = () => {
   const sectorDropdownRef = useRef<HTMLDivElement>(null);
   const typeDropdownRef = useRef<HTMLDivElement>(null);
   const locationDropdownRef = useRef<HTMLDivElement>(null);
+  const budgetDropdownRef = useRef<HTMLDivElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
   const [user, setUser] = useState<any>(null);
@@ -109,7 +115,6 @@ const InvestorDashboard: React.FC = () => {
     email: '',
     phone: '',
     location: '',
-    region: '',
     avatar_url: ''
   });
 
@@ -128,7 +133,6 @@ const InvestorDashboard: React.FC = () => {
         email: user.email || '',
         phone: user.phone || '',
         location: user.location || '',
-        region: user.region || '',
         avatar_url: user.avatar_url || user.avatar || ''
       });
     }
@@ -432,12 +436,15 @@ const InvestorDashboard: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (sectorDropdownRef.current && !sectorDropdownRef.current.contains(target)) setIsSectorDropdownOpen(false);
       if (typeDropdownRef.current && !typeDropdownRef.current.contains(target)) setIsTypeDropdownOpen(false);
       if (locationDropdownRef.current && !locationDropdownRef.current.contains(target)) setIsLocationDropdownOpen(false);
+      if (budgetDropdownRef.current && !budgetDropdownRef.current.contains(target)) setIsBudgetDropdownOpen(false);
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) setShowSearchResults(false);
       if (accountMenuRef.current && !accountMenuRef.current.contains(target)) setIsAccountMenuOpen(false);
       if (notificationsRef.current && !notificationsRef.current.contains(target)) setIsNotificationsOpen(false);
     };
@@ -456,7 +463,19 @@ const InvestorDashboard: React.FC = () => {
       const matchesSector = filters.sectors.length === 0 || filters.sectors.includes(opt.sector);
       const matchesType = filters.type === 'All' || opt.type === filters.type;
       const matchesLocation = filters.location === 'All' || opt?.location?.province === filters.location;
-      return matchesSearch && matchesSector && matchesType && matchesLocation;
+
+      // Parse budget from string (e.g., "$100,000" or "100k") to number
+      const parseBudget = (val: any): number => {
+        if (typeof val === 'number') return val;
+        if (!val || val === 'N/A') return 0;
+        const cleaned = String(val).replace(/[^0-9.]/g, '');
+        return parseFloat(cleaned) || 0;
+      };
+
+      const budgetValue = parseBudget(opt.fundingNeeded);
+      const matchesBudget = budgetValue >= filters.minBudget && budgetValue <= filters.maxBudget;
+
+      return matchesSearch && matchesSector && matchesType && matchesLocation && matchesBudget;
     });
 
     return filtered.sort((a, b) => {
@@ -465,6 +484,21 @@ const InvestorDashboard: React.FC = () => {
       return 0;
     });
   }, [filters, opportunities]);
+
+  const searchResults = useMemo(() => {
+    const search = (filters.search || '').toLowerCase().trim();
+    if (search.length < 2) return [];
+
+    return opportunities.filter(opt => {
+      const title = (opt?.title || '').toLowerCase();
+      const location = `${opt?.location?.province} ${opt?.location?.district}`.toLowerCase();
+      const sector = (opt?.sector || '').toLowerCase();
+
+      return title.includes(search) ||
+        location.includes(search) ||
+        sector.includes(search);
+    }).slice(0, 5); // Limit to top 5 results for the popup
+  }, [opportunities, filters.search]);
 
   const toggleSector = (sector: Sector) => {
     setFilters(prev => {
@@ -527,6 +561,7 @@ const InvestorDashboard: React.FC = () => {
     }
   };
 
+
   const handleSendMessage = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!messageInput.trim() || !selectedOpportunity) return;
@@ -565,70 +600,88 @@ const InvestorDashboard: React.FC = () => {
             <span className="text-2xl font-black tracking-tighter text-slate-950 group-hover:text-blue-600 transition-colors hidden sm:block">InvestRwanda</span>
           </div>
 
-          <div className="hidden lg:flex items-center bg-slate-50 border border-slate-200 rounded-2xl px-5 py-2.5 w-96 focus-within:border-blue-400 focus-within:bg-white transition-all shadow-sm">
-            <SearchIcon className="w-4 h-4 text-slate-400 mr-3" />
-            <input
-              type="text"
-              placeholder="Search investment opportunities..."
-              className="bg-transparent border-none outline-none w-full text-sm font-semibold text-slate-700 placeholder:text-slate-400"
-              value={filters.search}
-              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-            />
+          <div className="hidden lg:flex items-center relative" ref={searchContainerRef}>
+            <div className={`flex items-center bg-slate-50 border ${showSearchResults ? 'border-blue-400 bg-white ring-4 ring-blue-50' : 'border-slate-200'} rounded-2xl px-5 py-2.5 w-96 transition-all shadow-sm`}>
+              <SearchIcon className={`w-4 h-4 ${showSearchResults ? 'text-blue-500' : 'text-slate-400'} mr-3`} />
+              <input
+                type="text"
+                placeholder="Search deals, locations, categories..."
+                className="bg-transparent border-none outline-none w-full text-sm font-semibold text-slate-700 placeholder:text-slate-400"
+                value={filters.search}
+                onFocus={() => setShowSearchResults(true)}
+                onChange={(e) => {
+                  setFilters({ ...filters, search: e.target.value });
+                  setShowSearchResults(true);
+                }}
+              />
+            </div>
+
+            {showSearchResults && filters.search.trim().length >= 2 && (
+              <div className="absolute top-[calc(100%+8px)] left-0 w-[450px] bg-white border border-slate-100 rounded-2xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="p-3 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
+                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest pl-2">Top Results</span>
+                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{searchResults.length} Results</span>
+                </div>
+
+                <div className="max-h-[380px] overflow-y-auto">
+                  {searchResults.length === 0 ? (
+                    <div className="p-8 text-center">
+                      <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <SearchIcon className="w-5 h-5 text-slate-300" />
+                      </div>
+                      <p className="text-sm font-bold text-slate-600">No matches found</p>
+                      <p className="text-xs text-slate-400 mt-1">Try a different keyword or location</p>
+                    </div>
+                  ) : (
+                    <div className="p-2 space-y-1">
+                      {searchResults.map((opt) => (
+                        <div
+                          key={opt.id}
+                          onClick={() => {
+                            setSelectedOpportunity(opt);
+                            setShowSearchResults(false);
+                          }}
+                          className="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition-all group border border-transparent hover:border-slate-100"
+                        >
+                          <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 shadow-sm">
+                            <img src={opt.coverImage} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors uppercase tracking-tight">{opt.title}</h4>
+                            <div className="flex items-center gap-3 mt-1">
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                                <MapPin className="w-2.5 h-2.5" />
+                                <span className="truncate">{opt.location.province}, {opt.location.district}</span>
+                              </div>
+                              <div className="flex items-center gap-1 text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-md">
+                                <Layers className="w-2.5 h-2.5" />
+                                <span>{opt.sector}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transform group-hover:translate-x-1 transition-all" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {searchResults.length > 0 && (
+                  <div className="p-2 border-t border-slate-50 bg-slate-50/30">
+                    <button
+                      onClick={() => setShowSearchResults(false)}
+                      className="w-full py-2.5 text-[10px] font-black text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all uppercase tracking-widest"
+                    >
+                      View All Search Results
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-6">
-          <div className="relative" ref={notificationsRef}>
-            <div
-              className="relative p-2.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all cursor-pointer"
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-            >
-              <Bell className="w-6 h-6" />
-              {notifications.some(n => !n.isRead) && (
-                <span className="absolute top-3 right-3 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-              )}
-            </div>
-
-            {isNotificationsOpen && (
-              <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                  <h3 className="font-bold text-slate-800 text-sm">Notifications</h3>
-                  <span className="text-xs text-blue-600 font-bold bg-blue-50 px-2 py-0.5 rounded-full">
-                    {notifications.filter(n => !n.isRead).length} New
-                  </span>
-                </div>
-                <div className="max-h-[300px] overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-sm font-medium">No new notifications</div>
-                  ) : (
-                    notifications.map(notification => (
-                      <div
-                        key={notification.id}
-                        className={`p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer ${!notification.isRead ? 'bg-blue-50/30' : ''}`}
-                        onClick={() => handleNotificationClick(notification)}
-                      >
-                        <div className="flex justify-between items-start mb-1">
-                          <h4 className={`text-sm ${!notification.isRead ? 'font-bold text-slate-800' : 'font-medium text-slate-600'}`}>
-                            {notification.title}
-                          </h4>
-                          <span className="text-[10px] text-slate-400 font-medium">{notification.time}</span>
-                        </div>
-                        <p className="text-xs text-slate-500 leading-relaxed">{notification.message}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-                <div className="p-2 border-t border-slate-100 bg-slate-50">
-                  <button
-                    onClick={handleMarkAllRead}
-                    className="w-full py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors"
-                  >
-                    Mark all as read
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
 
           <div className="relative" ref={accountMenuRef}>
             <button
@@ -1010,7 +1063,7 @@ const InvestorDashboard: React.FC = () => {
                           <div className="flex items-center gap-1.5">
                             <Layers className={`w-3 h-3 ${filters.sectors.length > 0 ? 'text-blue-600' : 'text-slate-400'}`} />
                             <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.sectors.length > 0 ? 'text-blue-700' : 'text-slate-700'}`}>
-                              {filters.sectors.length === 0 ? 'All Portfolios' : `${filters.sectors.length} Selected`}
+                              {filters.sectors.length === 0 ? 'All Categories' : `${filters.sectors.length} Selected`}
                             </span>
                           </div>
                         </div>
@@ -1094,7 +1147,7 @@ const InvestorDashboard: React.FC = () => {
                           <div className="flex items-center gap-1.5">
                             <Globe className={`w-3 h-3 ${filters.location !== 'All' ? 'text-blue-600' : 'text-slate-400'}`} />
                             <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.location !== 'All' ? 'text-blue-700' : 'text-slate-700'}`}>
-                              {filters.location === 'All' ? 'All Hubs' : filters.location}
+                              {filters.location === 'All' ? 'All Locations' : filters.location}
                             </span>
                           </div>
                         </div>
@@ -1123,9 +1176,81 @@ const InvestorDashboard: React.FC = () => {
                       )}
                     </div>
 
+                    {/* Budget Range Chip */}
+                    <div className="relative" ref={budgetDropdownRef}>
+                      <button
+                        onClick={() => setIsBudgetDropdownOpen(!isBudgetDropdownOpen)}
+                        className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isBudgetDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
+                      >
+                        <div className="flex flex-col items-start leading-tight">
+                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Budget Range</span>
+                          <div className="flex items-center gap-1.5">
+                            <Target className={`w-3 h-3 ${(filters.minBudget > 0 || filters.maxBudget < 1000000000) ? 'text-blue-600' : 'text-slate-400'}`} />
+                            <span className={`text-[11px] font-extrabold whitespace-nowrap ${(filters.minBudget > 0 || filters.maxBudget < 1000000000) ? 'text-blue-700' : 'text-slate-700'}`}>
+                              {(filters.minBudget === 0 && filters.maxBudget === 1000000000) ? 'All Budgets' : `${formatCurrency(filters.minBudget)} - ${formatCurrency(filters.maxBudget)}`}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-300 ${isBudgetDropdownOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {isBudgetDropdownOpen && (
+                        <div className="absolute top-[calc(100%+8px)] left-0 w-72 bg-white border border-slate-100 rounded-[1.2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[60] p-6 animate-slide-right">
+                          <div className="space-y-6">
+                            <div className="space-y-3">
+                              <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Min Budget</label>
+                              <div className="relative">
+                                <input
+                                  type="text"
+                                  value={filters.minBudget === 0 ? '' : filters.minBudget.toLocaleString()}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/[^0-9]/g, '');
+                                    setFilters({ ...filters, minBudget: parseInt(val) || 0 });
+                                  }}
+                                  placeholder="0"
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+                                />
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">$</span>
+                              </div>
+                            </div>
+                            <div className="space-y-3">
+                              <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Max Budget</label>
+                              <div className="relative">
+                                <input
+                                  type="text"
+                                  value={filters.maxBudget === 1000000000 ? '' : filters.maxBudget.toLocaleString()}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/[^0-9]/g, '');
+                                    setFilters({ ...filters, maxBudget: parseInt(val) || 0 });
+                                  }}
+                                  placeholder="1,000,000,000"
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-blue-500"
+                                />
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">$</span>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => { setFilters({ ...filters, minBudget: 0, maxBudget: 1000000000 }); setIsBudgetDropdownOpen(false); }}
+                                className="flex-1 py-2 text-[10px] font-bold text-slate-500 hover:bg-slate-50 rounded-lg"
+                              >
+                                Reset
+                              </button>
+                              <button
+                                onClick={() => setIsBudgetDropdownOpen(false)}
+                                className="flex-1 py-2 bg-blue-600 text-white text-[10px] font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                              >
+                                Apply
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     {/* Reset Pill */}
                     <button
-                      onClick={() => setFilters({ search: '', sectors: [], type: 'All', location: 'All' })}
+                      onClick={() => setFilters({ search: '', sectors: [], type: 'All', location: 'All', minBudget: 0, maxBudget: 1000000000 })}
                       className="w-10 h-10 bg-slate-50 border border-slate-200 hover:border-red-200 rounded-[0.8rem] flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all group shrink-0"
                       title="Reset All Filters"
                     >
@@ -1356,8 +1481,8 @@ const InvestorDashboard: React.FC = () => {
         </main>
         {
           isEditing && createPortal(
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-              <div className="bg-white rounded-[2rem] p-8 w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 relative">
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-8 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-500">
+              <div className="bg-white/95 backdrop-blur-2xl rounded-[2.5rem] p-8 md:p-10 w-full max-w-lg shadow-[0_30px_100px_-20px_rgba(0,0,0,0.2)] animate-in zoom-in-95 duration-500 border border-white relative max-h-[90vh] overflow-y-auto no-scrollbar scroll-smooth">
                 <div className="flex items-center justify-between mb-8">
                   <div>
                     <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Edit Profile</h2>
@@ -1415,7 +1540,7 @@ const InvestorDashboard: React.FC = () => {
                       placeholder="name@example.com"
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 col-span-2">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Phone Number</label>
                     <input
                       type="tel"
@@ -1423,16 +1548,6 @@ const InvestorDashboard: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
                       placeholder="+250..."
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Region</label>
-                    <input
-                      type="text"
-                      value={formData.region}
-                      onChange={(e) => setFormData({ ...formData, region: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-bold focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
-                      placeholder="Region"
                     />
                   </div>
                   <div className="space-y-2 col-span-2">

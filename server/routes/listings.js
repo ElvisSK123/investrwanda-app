@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
+const { authenticateToken, requireOwnership } = require('../middleware/auth');
 
 /**
  * GET /api/listings
@@ -94,7 +95,7 @@ router.get('/', async (req, res) => {
     res.json({
       success: true,
       count: result.rows.length,
-      listings: result.rows.map(row => ({ ...row, founder_id: 24 }))
+      listings: result.rows
     });
   } catch (error) {
     console.error('Error fetching listings:', error);
@@ -171,7 +172,7 @@ router.get('/:id', async (req, res) => {
 
     res.json({
       success: true,
-      listing: { ...result.rows[0], founder_id: 24 }
+      listing: result.rows[0]
     });
   } catch (error) {
     console.error('Error fetching listing:', error);
@@ -203,7 +204,7 @@ router.post('/:id/view', async (req, res) => {
  * POST /api/listings/draft
  * Save a listing as a draft (allows incomplete data)
  */
-router.post('/draft', async (req, res) => {
+router.post('/draft', authenticateToken, async (req, res) => {
   const pool = req.app.get('db');
 
   const {
@@ -248,7 +249,7 @@ router.post('/draft', async (req, res) => {
       title || 'Untitled Draft', category, investmentType, description, pitchDescription,
       province, district, sector, cell, village,
       yearEstablished, employees, askingPrice, roi, annualRevenue,
-      projectAnalysis, founderId || null, 'Draft',
+      projectAnalysis, req.user.id, 'Draft',
       riskLevel, cityArea, founderName, founderEmail, founderPhone, founderBio,
       pitchVideoUrl, coverImageUrl, businessPlanUrl, fundingNeeded, expectedRoi,
       bankStatementsUrl, financialStatementsUrl,
@@ -313,6 +314,7 @@ router.post('/draft', async (req, res) => {
  * Create a new listing
  */
 router.post('/',
+  authenticateToken,
   [
     body('title').notEmpty().withMessage('Title is required'),
     body('category').notEmpty().withMessage('Category is required'),
@@ -373,7 +375,7 @@ router.post('/',
         title, category, investmentType, description, pitchDescription,
         province, district, sector, cell, village,
         yearEstablished, employees, askingPrice, roi, annualRevenue,
-        projectAnalysis, founderId || null, 'Published',
+        projectAnalysis, req.user.id, 'Published',
         riskLevel, cityArea, founderName, founderEmail, founderPhone, founderBio,
         pitchVideoUrl, coverImageUrl, businessPlanUrl, fundingNeeded, expectedRoi,
         bankStatementsUrl, financialStatementsUrl,
@@ -381,7 +383,7 @@ router.post('/',
         marketOpportunity, expansionVision, valuation, minimumInvestment, duration,
         financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
         trackRecord, organizationType, organizationName,
-        req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakEvenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
+        req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakevenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
         req.body.structureType
       ]);
 
@@ -457,7 +459,7 @@ router.post('/',
  * PUT /api/listings/:id
  * Update a listing
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, res) => {
   const { id } = req.params;
   const {
     title, category, investmentType, description, pitchDescription,
@@ -581,7 +583,7 @@ router.put('/:id', async (req, res) => {
  * PATCH /api/listings/:id/status
  * Update only the status of a listing
  */
-router.patch('/:id/status', async (req, res) => {
+router.patch('/:id/status', authenticateToken, requireOwnership('listing'), async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
 
@@ -611,7 +613,7 @@ router.patch('/:id/status', async (req, res) => {
  * DELETE /api/listings/:id
  * Delete a listing (cascade deletes images and documents)
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireOwnership('listing'), async (req, res) => {
   const { id } = req.params;
 
   try {

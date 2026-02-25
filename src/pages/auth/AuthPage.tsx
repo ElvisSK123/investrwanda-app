@@ -99,11 +99,6 @@ const AuthPage: React.FC = () => {
                     </div>
 
                     <div className="relative z-10 max-w-lg">
-                        <div className="flex items-center gap-3 mb-12">
-                            <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center font-bold text-blue-900 text-2xl shadow-xl">R</div>
-                            <span className="font-bold text-2xl tracking-tighter bg-gradient-to-r from-blue-400 to-black bg-clip-text text-transparent">Invest Rwanda</span>
-                        </div>
-
                         <h2 className="text-5xl font-bold text-white leading-tight mb-6">
                             The smartest way to invest in Rwanda.
                         </h2>
@@ -123,7 +118,7 @@ const AuthPage: React.FC = () => {
                 <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/10 rounded-full blur-[100px]"></div>
                 <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] bg-cyan-500/10 rounded-full blur-[100px]"></div>
 
-                <main className="w-full max-w-md z-10 overflow-hidden">
+                <main className="w-full max-w-md z-10 transition-all duration-500">
                     {currentMode === 'LOGIN' && (
                         <LoginView
                             onSwitchToSignup={() => setCurrentMode('SIGNUP')}
