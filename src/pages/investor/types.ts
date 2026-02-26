@@ -53,8 +53,6 @@ export interface Opportunity {
     };
     fundingNeeded: string;
     totalCapitalRequired?: string;
-    valuation: string;
-    minimumInvestment?: string;
     pitch: string;
     thumbnail: string;
     fullDescription: string;
@@ -63,7 +61,6 @@ export interface Opportunity {
     problemSolution: string;
     productDescription: string;
     executiveSummary?: string;
-    whyThis?: string;
     valueProposition: string;
     competitiveAdvantage: string;
     marketOpportunity: string;
@@ -78,19 +75,13 @@ export interface Opportunity {
     };
     financials: {
         revenue: string;
-        revenueYear1?: string;
-        revenueYear2?: string;
-        revenueYear3?: string;
         growth: string;
         margin: string;
         forecast: string;
-        performanceSummary: string;
         structure?: string;
         frequency?: string;
         breakeven?: string;
-        projections?: { year: string; revenue: number; profit: number }[];
         expectedGrowth?: number;
-        profitMargin?: number;
         useOfFunds?: { label: string; percentage: number }[];
     };
     roi: string;

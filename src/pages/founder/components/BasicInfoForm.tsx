@@ -109,11 +109,11 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
 
                 {/* Location Section */}
                 <div className="md:col-span-2 pt-4 border-t border-slate-100">
-                    <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-4">Location</h3>
+                    <h3 className="text-sm font-extrabold text-slate-900 tracking-wider mb-4">Location</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {/* Province */}
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Province</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Province</label>
                             <select
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
                                 value={formData.province}
@@ -126,7 +126,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
 
                         {/* District */}
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">District</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">District</label>
                             <select
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
                                 value={formData.district}
@@ -142,7 +142,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
 
                         {/* Sector */}
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Sector</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Sector</label>
                             <select
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
                                 value={formData.sector}
@@ -158,7 +158,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
 
                         {/* Cell */}
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Cell</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Cell</label>
                             <select
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
                                 value={formData.cell}
@@ -174,7 +174,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
 
                         {/* Village */}
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Village</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Village</label>
                             <select
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
                                 value={formData.village}
@@ -189,7 +189,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                         </div>
 
                         <div className="md:col-span-1">
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Street / Landmark</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">Street / Landmark</label>
                             <input
                                 type="text"
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100"
@@ -211,26 +211,6 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                             placeholder="e.g. $100,000"
                             value={formData.capitalRequired}
                             onChange={(e) => updateFormData({ capitalRequired: formatCurrency(e.target.value) })}
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Minimum Investment (USD $)</label>
-                        <input
-                            type="text"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 font-mono font-bold"
-                            placeholder="e.g. $5,000"
-                            value={formData.minimumInvestment}
-                            onChange={(e) => updateFormData({ minimumInvestment: formatCurrency(e.target.value) })}
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Pre-money Valuation (USD $)</label>
-                        <input
-                            type="text"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 font-mono font-bold"
-                            placeholder="e.g. $500,000"
-                            value={formData.valuation || ''}
-                            onChange={(e) => updateFormData({ valuation: formatCurrency(e.target.value) })}
                         />
                     </div>
                     <div>

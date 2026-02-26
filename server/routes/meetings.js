@@ -153,10 +153,13 @@ router.post('/', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Title and scheduled time are required' });
         }
 
-        // If no host specified and listing provided, use listing owner
+        // If no host specified and listing provided, resolve from listing owner
         let actualHostId = host_id;
         if (!actualHostId && listing_id) {
-            const listingResult = await pool.query('SELECT founder_id FROM listings WHERE id = $1', [listing_id]);
+            const listingResult = await pool.query(
+                `SELECT COALESCE(founder_id, (SELECT id FROM users WHERE email = founder_email LIMIT 1), (SELECT id FROM users WHERE email = 'investrwanda@gmail.com' LIMIT 1)) as founder_id FROM listings WHERE id = $1`,
+                [listing_id]
+            );
             if (listingResult.rows.length > 0) {
                 actualHostId = listingResult.rows[0].founder_id;
             }
@@ -235,7 +238,7 @@ router.patch('/:id', authenticateToken, async (req, res) => {
     try {
         const pool = req.app.get('db');
         const { id } = req.params;
-        const { title, description, scheduled_at, duration_minutes, meeting_type, location, meeting_link } = req.body;
+        const { title, description, scheduled_at, duration_minutes, meeting_type, location, meeting_link, status } = req.body;
 
         // Check ownership
         const existingResult = await pool.query(
@@ -266,6 +269,7 @@ router.patch('/:id', authenticateToken, async (req, res) => {
         if (meeting_type !== undefined) { paramCount++; updates.push(`meeting_type = $${paramCount}`); values.push(meeting_type); }
         if (location !== undefined) { paramCount++; updates.push(`location = $${paramCount}`); values.push(location); }
         if (meeting_link !== undefined) { paramCount++; updates.push(`meeting_link = $${paramCount}`); values.push(meeting_link); }
+        if (status !== undefined) { paramCount++; updates.push(`status = $${paramCount}`); values.push(status); }
 
         if (updates.length === 0) {
             return res.status(400).json({ error: 'No fields to update' });

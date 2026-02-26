@@ -4,7 +4,8 @@ import {
   Briefcase,
   Users,
   Calendar,
-  Map
+  Map,
+  TrendingUp
 } from 'lucide-react';
 import {
   BarChart,
@@ -21,6 +22,7 @@ import {
 import StatsCard from './StatsCard';
 import { adminService } from '../../../services/adminService';
 import { API_BASE_URL } from '../../../services/api';
+import { formatCurrency } from '../../../utils/formatCurrency';
 
 const AnalyticsView: React.FC = () => {
   const [chartData, setChartData] = React.useState<any[]>([]);
@@ -102,10 +104,10 @@ const AnalyticsView: React.FC = () => {
           color="bg-amber-600"
         />
         <StatsCard
-          title="Total Users"
-          value={stats.totalUsers?.toLocaleString() || '0'}
-          trend={0}
-          icon={<Users size={22} />}
+          title="Deals Made"
+          value={founderAnalytics.summary?.deals?.toLocaleString() || '0'}
+          trend={founderAnalytics.summary?.dealsTrend || 0}
+          icon={<TrendingUp size={22} />}
           color="bg-emerald-600"
         />
         <StatsCard
@@ -123,14 +125,17 @@ const AnalyticsView: React.FC = () => {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h3 className="text-lg font-black text-slate-900 tracking-tight">Capital Deployment</h3>
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1">Investment & Funding Trends</p>
+              <p className="text-xs text-slate-400 font-bold tracking-widest mt-1">Investment & Funding Trends</p>
             </div>
             <div className="flex gap-4">
               <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                <div className="w-2 h-2 rounded-full bg-blue-600"></div> Investments
+                <div className="w-2 h-2 rounded-full bg-blue-600"></div> Views
               </div>
               <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                <div className="w-2 h-2 rounded-full bg-slate-300"></div> Funding (k)
+                <div className="w-2 h-2 rounded-full bg-slate-300"></div> Saves
+              </div>
+              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                <div className="w-2 h-2 rounded-full bg-emerald-500"></div> Deals
               </div>
             </div>
           </div>
@@ -141,8 +146,9 @@ const AnalyticsView: React.FC = () => {
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 700 }} dy={10} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 700 }} />
                 <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                <Bar dataKey="investments" fill="#2563eb" radius={[4, 4, 0, 0]} barSize={20} />
-                <Bar dataKey="funding" fill="#cbd5e1" radius={[4, 4, 0, 0]} barSize={20} />
+                <Bar dataKey="views" fill="#2563eb" radius={[4, 4, 0, 0]} barSize={20} />
+                <Bar dataKey="saves" fill="#cbd5e1" radius={[4, 4, 0, 0]} barSize={20} />
+                <Bar dataKey="deals" fill="#10b981" radius={[4, 4, 0, 0]} barSize={20} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -155,7 +161,7 @@ const AnalyticsView: React.FC = () => {
             {/* Founder Funnel */}
             <div className="mb-8">
               <div className="flex justify-between items-end mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Founder Pipeline</span>
+                <span className="text-xs font-bold text-slate-500 tracking-widest">Founder Pipeline</span>
                 <span className="text-xs font-bold text-indigo-600">
                   {stats.verifiedListings && stats.totalListings
                     ? Math.round((stats.verifiedListings / stats.totalListings) * 100)
@@ -175,7 +181,7 @@ const AnalyticsView: React.FC = () => {
             {/* Investor Funnel */}
             <div>
               <div className="flex justify-between items-end mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Investor Pipeline</span>
+                <span className="text-xs font-bold text-slate-500 tracking-widest">Investor Pipeline</span>
                 <span className="text-xs font-bold text-blue-600">
                   {founderAnalytics.summary?.deals && founderAnalytics.summary?.views
                     ? Math.round((founderAnalytics.summary.deals / founderAnalytics.summary.views) * 100)
@@ -227,7 +233,7 @@ const AnalyticsView: React.FC = () => {
                 {sectorData.map((item, idx) => (
                   <div key={item.name} className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[idx] }} />
-                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{item.name} ({item.value}%)</span>
+                    <span className="text-[10px] font-black text-slate-500 tracking-widest">{item.name} ({item.value}%)</span>
                   </div>
                 ))}
               </div>

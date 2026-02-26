@@ -10,7 +10,8 @@ import {
     ChevronRight,
     MoreVertical,
     Clock,
-    Mail
+    Mail,
+    CheckCircle2
 } from 'lucide-react';
 import { meetingService } from '../../../services/meetingService';
 import { websocketService } from '../../../services/websocketService';
@@ -165,7 +166,7 @@ const MeetingsView: React.FC = () => {
                         </div>
                         <form onSubmit={handleSchedule} className="p-6 space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Title</label>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Title</label>
                                 <input
                                     type="text"
                                     className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
@@ -177,7 +178,7 @@ const MeetingsView: React.FC = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Date</label>
+                                    <label className="block text-xs font-bold text-slate-500 mb-1">Date</label>
                                     <input
                                         type="date"
                                         className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
@@ -187,7 +188,7 @@ const MeetingsView: React.FC = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Time</label>
+                                    <label className="block text-xs font-bold text-slate-500 mb-1">Time</label>
                                     <input
                                         type="time"
                                         className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
@@ -198,7 +199,7 @@ const MeetingsView: React.FC = () => {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Type</label>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Type</label>
                                 <select
                                     className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700"
                                     value={formData.type}
@@ -210,7 +211,7 @@ const MeetingsView: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description (Optional)</label>
+                                <label className="block text-xs font-bold text-slate-500 mb-1">Description (Optional)</label>
                                 <textarea
                                     className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 min-h-[80px]"
                                     placeholder="Meeting details..."
@@ -241,7 +242,7 @@ const MeetingsView: React.FC = () => {
                             {isEditing ? (
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Title</label>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">Title</label>
                                         <input
                                             type="text"
                                             className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700"
@@ -251,7 +252,7 @@ const MeetingsView: React.FC = () => {
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Date</label>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">Date</label>
                                             <input
                                                 type="date"
                                                 className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700"
@@ -260,7 +261,7 @@ const MeetingsView: React.FC = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Time</label>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">Time</label>
                                             <input
                                                 type="time"
                                                 className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700"
@@ -270,7 +271,7 @@ const MeetingsView: React.FC = () => {
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
+                                        <label className="block text-xs font-bold text-slate-500 mb-1">Description</label>
                                         <textarea
                                             className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 min-h-[60px]"
                                             value={editFormData.description}
@@ -290,7 +291,8 @@ const MeetingsView: React.FC = () => {
                                                     title: editFormData.title,
                                                     scheduled_at: `${editFormData.date}T${editFormData.time}:00`,
                                                     description: editFormData.description,
-                                                    type: editFormData.type.toLowerCase() as any
+                                                    type: editFormData.type.toLowerCase() as any,
+                                                    status: selectedMeeting.status === 'Requested' ? 'pending' : selectedMeeting.status
                                                 });
                                             }}
                                             className="flex-1 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all"
@@ -314,13 +316,13 @@ const MeetingsView: React.FC = () => {
                                             <Video size={14} />
                                             {selectedMeeting.meeting_type || selectedMeeting.type || 'Virtual'}
                                         </div>
-                                        <div className="mt-3 inline-block px-2 py-1 bg-slate-100 text-xs font-bold text-slate-600 rounded">
-                                            Status: <span className="uppercase">{selectedMeeting.status}</span>
+                                        <div className={`mt-3 inline-block px-2 py-1 rounded text-xs font-bold ${selectedMeeting.status === 'Requested' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                                            Status: <span>{selectedMeeting.status === 'Requested' ? 'New Request' : selectedMeeting.status === 'pending' ? 'Scheduled' : selectedMeeting.status}</span>
                                         </div>
 
                                         {/* External Guest Contact Info */}
                                         <div className="mt-4 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
-                                            <h4 className="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2">Investor Contact</h4>
+                                            <h4 className="text-xs font-bold text-blue-800 tracking-wider mb-2">Investor Contact</h4>
                                             {selectedMeeting.guest_name ? (
                                                 <div>
                                                     <p className="text-sm font-bold text-slate-800">{selectedMeeting.guest_name}</p>
@@ -337,14 +339,27 @@ const MeetingsView: React.FC = () => {
 
                                     {selectedMeeting.description && (
                                         <div className="pt-4 border-t border-slate-100">
-                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Description</label>
+                                            <label className="block text-xs font-bold text-slate-500 mb-1">Description</label>
                                             <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
                                                 {selectedMeeting.description}
                                             </p>
                                         </div>
                                     )}
 
-                                    {selectedMeeting.status !== 'cancelled' && selectedMeeting.status !== 'Cancelled' && selectedMeeting.status !== 'Completed' && (
+                                    {selectedMeeting.status === 'Requested' && (
+                                        <div className="pt-4 border-t border-slate-100">
+                                            <button
+                                                onClick={() => setIsEditing(true)}
+                                                className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 mb-3"
+                                            >
+                                                <CalendarIcon size={18} />
+                                                Set Date & Confirm
+                                            </button>
+                                            <p className="text-[10px] text-center text-slate-400 font-bold uppercase tracking-wider">Investor has requested a meeting. Set a time to confirm.</p>
+                                        </div>
+                                    )}
+
+                                    {selectedMeeting.status !== 'cancelled' && selectedMeeting.status !== 'Cancelled' && selectedMeeting.status !== 'Completed' && selectedMeeting.status !== 'Requested' && (
                                         <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
                                             <button
                                                 onClick={() => handleUpdateMeeting(selectedMeeting.id, { status: 'Completed' })}
@@ -403,10 +418,10 @@ const MeetingsView: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50/50 border-b border-slate-100">
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Investor</th>
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Project / Meeting Title</th>
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Scheduled Date</th>
-                                    <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Status</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 tracking-wider">Investor</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 tracking-wider">Project / Meeting Title</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 tracking-wider">Date</th>
+                                    <th className="p-4 text-xs font-bold text-slate-500 tracking-wider text-center">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -446,11 +461,12 @@ const MeetingsView: React.FC = () => {
                                                     <div className="text-xs text-slate-500 font-medium">{scheduledDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                                                 </td>
                                                 <td className="p-4 text-center">
-                                                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${meeting.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' :
-                                                            meeting.status === 'cancelled' || meeting.status === 'Cancelled' ? 'bg-red-100 text-red-700' :
-                                                                'bg-blue-100 text-blue-700'
+                                                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider ${meeting.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' :
+                                                        meeting.status === 'cancelled' || meeting.status === 'Cancelled' ? 'bg-red-100 text-red-700' :
+                                                            'bg-blue-100 text-blue-700'
                                                         }`}>
-                                                        {meeting.status}
+                                                        {meeting.status === 'pending' ? 'Scheduled' :
+                                                            meeting.status === 'Requested' ? 'New Request' : meeting.status}
                                                     </span>
                                                 </td>
                                             </tr>

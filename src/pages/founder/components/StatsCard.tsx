@@ -25,7 +25,7 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, trend, icon, color 
                 )}
             </div>
             <div>
-                <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mb-1.5">{title}</p>
+                <p className="text-slate-500 text-xs font-bold tracking-widest mb-1.5">{title}</p>
                 <h3 className="text-3xl font-black text-slate-900 tracking-tight">{value}</h3>
             </div>
         </div>

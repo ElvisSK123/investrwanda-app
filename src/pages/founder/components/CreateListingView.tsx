@@ -24,28 +24,17 @@ const INITIAL_DATA: InvestmentFormData = {
     cell: '',
     village: '',
     capitalRequired: '',
-    minimumInvestment: '',
     expectedRoi: '',
     investmentDuration: '',
-    valuation: '',
     riskLevel: 'Medium',
     executiveSummary: '',
     problem: '',
     solution: '',
-    whyThisOpportunity: '',
     competitiveAdvantage: '',
     productDescription: '',
     marketOpportunity: '',
     expansionVision: '',
     structureType: '',
-    revenueYear1: '',
-    revenueYear2: '',
-    revenueYear3: '',
-    growth: '',
-    margin: '',
-    forecast: '',
-    performanceSummary: '',
-    breakEvenTimeline: '',
     useOfFunds: '',
     reportingFrequency: '',
     coverImage: null,
@@ -55,8 +44,11 @@ const INITIAL_DATA: InvestmentFormData = {
     walkthroughVideo: null,
     founderVideo: null,
     businessPlan: null,
-    financialModel: null,
-    permits: null
+    existingCoverImageUrl: '',
+    existingGalleryUrls: [],
+    existingPitchVideoUrl: '',
+    existingBusinessPlanUrl: '',
+    existingBusinessPlanName: ''
 };
 
 const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListing }) => {
@@ -64,52 +56,85 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
     const [formData, setFormData] = useState<InvestmentFormData>(INITIAL_DATA);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
-    const [isFirstLoad, setIsFirstLoad] = useState(true);
+    const [isLoadingEdit, setIsLoadingEdit] = useState(false);
 
-    // Populate form data if editing
-    React.useEffect(() => {
-        if (editListing && isFirstLoad) {
-            console.log('Populating edit data:', editListing);
-            setFormData({
-                ...INITIAL_DATA,
-                title: editListing.title || '',
-                investmentType: editListing.investmentType || 'Startup',
-                category: editListing.category || '',
-                location: editListing.locationString || '',
-                province: editListing.location?.province || '',
-                district: editListing.location?.district || '',
-                sector: editListing.location?.sector || '',
-                cell: editListing.location?.cell || '',
-                village: editListing.location?.village || '',
-                capitalRequired: editListing.fundingNeeded || editListing.asking || '',
-                minimumInvestment: editListing.minimumInvestment || '',
-                expectedRoi: editListing.expectedRoi || editListing.roi?.toString() || '',
-                investmentDuration: editListing.duration || '',
-                valuation: editListing.valuation || '',
-                riskLevel: (editListing.riskLevel as any) || 'Medium',
-                executiveSummary: editListing.description || '',
-                problem: editListing.problem || editListing.problemSolution || '',
-                solution: editListing.solution || '',
-                whyThisOpportunity: editListing.valueProposition || '',
-                competitiveAdvantage: editListing.competitiveAdvantage || '',
-                productDescription: editListing.productDescription || '',
-                marketOpportunity: editListing.marketOpportunity || '',
-                expansionVision: editListing.expansionVision || '',
-                structureType: editListing.structureType || '',
-                revenueYear1: editListing.revenueYear1 || '',
-                revenueYear2: editListing.revenueYear2 || '',
-                revenueYear3: editListing.revenueYear3 || '',
-                growth: editListing.financials?.growth || '',
-                margin: editListing.financials?.margin || '',
-                forecast: editListing.financials?.forecast || '',
-                performanceSummary: editListing.financials?.performanceSummary || '',
-                breakEvenTimeline: editListing.breakEvenTimeline || '',
-                useOfFunds: editListing.useOfFunds || '',
-                reportingFrequency: editListing.reportingFrequency || '',
+    const isEditMode = !!editListing;
+
+    // Helper to populate form from a listing object
+    const populateFormFromListing = (listing: any) => {
+        // Extract existing gallery URLs
+        const galleryUrls: string[] = [];
+        if (Array.isArray(listing.gallery)) {
+            listing.gallery.forEach((g: any) => { if (g.url) galleryUrls.push(g.url); });
+        } else if (Array.isArray(listing.images)) {
+            listing.images.forEach((img: any) => {
+                const url = img.url || img.image_url;
+                if (url) galleryUrls.push(url.startsWith('http') ? url : url);
             });
-            setIsFirstLoad(false);
         }
-    }, [editListing, isFirstLoad]);
+
+        // Extract business plan URL/name
+        let bpUrl = listing.businessPlanUrl || listing.business_plan_url || '';
+        let bpName = 'Business Plan';
+        if (!bpUrl && Array.isArray(listing.financialDocuments)) {
+            const bp = listing.financialDocuments.find((d: any) => d.name?.toLowerCase().includes('business plan'));
+            if (bp) { bpUrl = bp.url || ''; bpName = bp.name || 'Business Plan'; }
+        }
+
+        setFormData({
+            ...INITIAL_DATA,
+            title: listing.title || '',
+            investmentType: listing.investmentType || listing.investment_type || 'Startup',
+            category: listing.category || '',
+            location: listing.locationString || listing.city_area || '',
+            province: listing.location?.province || listing.province || '',
+            district: listing.location?.district || listing.district || '',
+            sector: listing.location?.sector || listing.sector || '',
+            cell: listing.location?.cell || listing.cell || '',
+            village: listing.location?.village || listing.village || '',
+            capitalRequired: listing.fundingNeeded || listing.funding_needed || listing.asking_price || listing.asking || '',
+            expectedRoi: listing.expectedRoi || listing.expected_roi || listing.roi?.toString() || '',
+            investmentDuration: listing.duration || listing.investment_duration || '',
+            riskLevel: (listing.riskLevel || listing.risk_level || 'Medium') as any,
+            executiveSummary: listing.description || '',
+            problem: listing.problem || listing.problemSolution || listing.problem_solution || '',
+            solution: listing.solution || '',
+            competitiveAdvantage: listing.competitiveAdvantage || listing.competitive_advantage || '',
+            productDescription: listing.productDescription || listing.product_description || '',
+            marketOpportunity: listing.marketOpportunity || listing.market_opportunity || '',
+            expansionVision: listing.expansionVision || listing.expansion_vision || '',
+            structureType: listing.structureType || listing.structure_type || '',
+            useOfFunds: listing.useOfFunds || listing.use_of_funds || '',
+            reportingFrequency: listing.reportingFrequency || listing.reporting_frequency || '',
+            // Existing media URLs for edit preview
+            existingCoverImageUrl: listing.image || listing.coverImageUrl || '',
+            existingGalleryUrls: galleryUrls,
+            existingPitchVideoUrl: listing.pitchVideoUrl || listing.pitch_video_url || '',
+            existingBusinessPlanUrl: bpUrl,
+            existingBusinessPlanName: bpName,
+        });
+    };
+
+    // Fetch fresh listing data from API when editing
+    React.useEffect(() => {
+        if (!editListing) return;
+
+        const fetchFreshListing = async () => {
+            setIsLoadingEdit(true);
+            try {
+                const freshListing = await listingService.getListingById(editListing.id);
+                console.log('Fetched fresh edit data:', freshListing);
+                populateFormFromListing(freshListing);
+            } catch (error) {
+                console.warn('Failed to fetch fresh listing, using local data:', error);
+                populateFormFromListing(editListing);
+            } finally {
+                setIsLoadingEdit(false);
+            }
+        };
+
+        fetchFreshListing();
+    }, [editListing?.id]);
     const updateFormData = (data: Partial<InvestmentFormData>) => {
         setFormData(prev => ({ ...prev, ...data }));
     };
@@ -127,10 +152,37 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
         try {
             setIsSubmitting(true);
             const apiData = {
-                ...formData,
+                title: formData.title,
+                category: formData.category,
+                investmentType: formData.investmentType,
+                province: formData.province,
+                district: formData.district,
+                sector: formData.sector,
+                cell: formData.cell,
+                village: formData.village,
+                cityArea: formData.location,
+                duration: formData.investmentDuration,
+                fundingNeeded: formData.capitalRequired,
+                expectedRoi: formData.expectedRoi,
+                riskLevel: formData.riskLevel,
+                description: formData.executiveSummary,
+                problemSolution: formData.problem,
+                solution: formData.solution,
+                competitiveAdvantage: formData.competitiveAdvantage,
+                productDescription: formData.productDescription,
+                marketOpportunity: formData.marketOpportunity,
+                expansionVision: formData.expansionVision,
+                structureType: formData.structureType,
+                useOfFunds: formData.useOfFunds,
+                reportingFrequency: formData.reportingFrequency,
                 status: 'Draft'
             };
-            await listingService.saveDraft(apiData as any);
+
+            if (editListing) {
+                await listingService.updateListing(editListing.id, apiData as any);
+            } else {
+                await listingService.saveDraft(apiData as any);
+            }
             alert('Draft saved successfully!');
             onBack();
         } catch (error) {
@@ -171,18 +223,6 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 if (uploadRes.success) businessPlanUrl = uploadRes.files[0].url;
             }
 
-            let financialModelUrl = '';
-            if (formData.financialModel) {
-                const uploadRes = await uploadService.uploadDocuments([formData.financialModel]);
-                if (uploadRes.success) financialModelUrl = uploadRes.files[0].url;
-            }
-
-            let permitsUrl = '';
-            if (formData.permits) {
-                const uploadRes = await uploadService.uploadDocuments([formData.permits]);
-                if (uploadRes.success) permitsUrl = uploadRes.files[0].url;
-            }
-
             // 2. Prepare API Data
             const apiData = {
                 title: formData.title,
@@ -194,42 +234,25 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 cell: formData.cell,
                 village: formData.village,
                 cityArea: formData.location,
-                minimumInvestment: formData.minimumInvestment,
                 duration: formData.investmentDuration,
                 fundingNeeded: formData.capitalRequired,
                 expectedRoi: formData.expectedRoi,
-                valuation: formData.valuation,
                 riskLevel: formData.riskLevel,
                 description: formData.executiveSummary,
                 problemSolution: formData.problem,
                 solution: formData.solution,
-                valueProposition: formData.whyThisOpportunity,
                 competitiveAdvantage: formData.competitiveAdvantage,
                 productDescription: formData.productDescription,
                 marketOpportunity: formData.marketOpportunity,
                 expansionVision: formData.expansionVision,
                 structureType: formData.structureType,
-                revenueYear1: formData.revenueYear1,
-                revenueYear2: formData.revenueYear2,
-                revenueYear3: formData.revenueYear3,
-                growth: formData.growth,
-                margin: formData.margin,
-                forecast: formData.forecast,
-                performanceSummary: formData.performanceSummary,
-                breakEvenTimeline: formData.breakEvenTimeline,
                 useOfFunds: formData.useOfFunds,
                 reportingFrequency: formData.reportingFrequency,
-                coverImageUrl: coverImageUrl,
-                pitchVideoUrl: pitchVideoUrl,
-                businessPlanUrl: businessPlanUrl,
-                financialModelUrl: financialModelUrl,
-                permitsUrl: permitsUrl,
-                images: galleryUrls.map(url => ({ url, isPrimary: false })),
-                documents: [
-                    ...(businessPlanUrl ? [{ url: businessPlanUrl, fileName: 'Business Plan', type: 'PDF' }] : []),
-                    ...(financialModelUrl ? [{ url: financialModelUrl, fileName: 'Financial Model', type: 'XLSX' }] : []),
-                    ...(permitsUrl ? [{ url: permitsUrl, fileName: 'Permits & Licenses', type: 'PDF' }] : [])
-                ]
+                // Only include media URLs if new files were uploaded (avoids overwriting existing with empty string)
+                ...(coverImageUrl ? { coverImageUrl } : {}),
+                ...(pitchVideoUrl ? { pitchVideoUrl } : {}),
+                ...(businessPlanUrl ? { businessPlanUrl } : {}),
+                ...(businessPlanUrl ? { documents: [{ url: businessPlanUrl, fileName: 'Business Plan', type: 'PDF' }] } : {})
             };
 
             // 3. Create or Update Listing
@@ -242,8 +265,8 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
             setIsSuccess(true);
             setTimeout(() => onBack(), 2000);
         } catch (error) {
-            console.error('Failed to create listing:', error);
-            alert('Failed to publish listing. Please check your connection and try again.');
+            console.error(`Failed to ${isEditMode ? 'update' : 'create'} listing:`, error);
+            alert(`Failed to ${isEditMode ? 'update' : 'publish'} listing. Please check your connection and try again.`);
         } finally {
             setIsSubmitting(false);
         }
@@ -270,9 +293,22 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
                     <CheckCircle2 size={40} />
                 </div>
-                <h2 className="text-3xl font-black text-slate-900 tracking-tight">Listing Published Successfully!</h2>
-                <p className="text-slate-500 font-medium">Your opportunity is now being reviewed by our compliance team.</p>
+                <h2 className="text-3xl font-black text-slate-900 tracking-tight">
+                    {isEditMode ? 'Listing Updated Successfully!' : 'Listing Published Successfully!'}
+                </h2>
+                <p className="text-slate-500 font-medium">
+                    {isEditMode ? 'Your changes have been saved.' : 'Your opportunity is now being reviewed by our compliance team.'}
+                </p>
                 <p className="text-xs text-slate-400">Redirecting to dashboard...</p>
+            </div>
+        );
+    }
+
+    if (isLoadingEdit) {
+        return (
+            <div className="flex items-center justify-center min-h-[400px] gap-3 text-slate-400">
+                <Loader2 className="animate-spin" size={24} />
+                <span className="font-medium">Loading listing data...</span>
             </div>
         );
     }
@@ -284,13 +320,13 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 <div className="flex items-center justify-between mb-8">
                     <button
                         onClick={handleBack}
-                        className="flex items-center text-slate-400 hover:text-slate-800 transition-all font-bold group text-xs uppercase tracking-widest"
+                        className="flex items-center text-slate-400 hover:text-slate-800 transition-all font-bold group text-xs tracking-widest"
                     >
                         <ChevronLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
                         {step === 1 ? 'Back to Listings' : 'Previous Step'}
                     </button>
                     <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Step {step} of 4</span>
+                        <span className="text-[10px] font-black text-slate-300 tracking-widest">Step {step} of 4</span>
                         <div className="w-32 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
                                 className="h-full bg-blue-600 transition-all duration-500 ease-out"
@@ -322,7 +358,7 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 {/* Footer Controls */}
                 <div className="mt-12 pt-8 border-t border-slate-50 flex items-center justify-between">
                     <div className="space-y-1">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Auto-saved</p>
+                        <p className="text-[10px] font-bold text-slate-400 tracking-widest">Auto-saved</p>
                         <p className="text-[11px] font-medium text-slate-300">Last update: Just now</p>
                     </div>
 
@@ -346,15 +382,15 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                             <button
                                 onClick={handleSubmit}
                                 disabled={isSubmitting}
-                                className="px-10 py-3.5 bg-blue-600 text-white rounded-2xl font-black flex items-center gap-3 hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 disabled:opacity-50 disabled:cursor-wait uppercase tracking-widest text-xs"
+                                className="px-10 py-3.5 bg-blue-600 text-white rounded-2xl font-black flex items-center gap-3 hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 disabled:opacity-50 disabled:cursor-wait tracking-widest text-xs"
                             >
                                 {isSubmitting ? (
                                     <>
-                                        <Loader2 className="animate-spin" size={18} /> Publishing...
+                                        <Loader2 className="animate-spin" size={18} /> {isEditMode ? 'Updating...' : 'Publishing...'}
                                     </>
                                 ) : (
                                     <>
-                                        Launch Listing <Rocket size={18} />
+                                        {isEditMode ? 'Update Listing' : 'Launch Listing'} <Rocket size={18} />
                                     </>
                                 )}
                             </button>

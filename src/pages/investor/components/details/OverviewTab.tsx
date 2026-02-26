@@ -38,10 +38,6 @@ export const OverviewTab: React.FC<Props> = ({ data }) => {
                         <span className="text-gray-500 text-sm">Expected ROI</span>
                         <span className="font-medium text-blue-600">{data.expectedROI || data.roi}</span>
                     </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-gray-500 text-sm">Investment Duration</span>
-                        <span className="font-medium text-gray-900">{data.duration}</span>
-                    </div>
                 </div>
             </div>
 
@@ -58,9 +54,6 @@ export const OverviewTab: React.FC<Props> = ({ data }) => {
                 </Accordion>
                 <Accordion title="The Solution">
                     {data.solution}
-                </Accordion>
-                <Accordion title="Why This Opportunity">
-                    {data.whyThis || data.valueProposition}
                 </Accordion>
                 <Accordion title="Competitive Advantage">
                     {data.competitiveAdvantage}

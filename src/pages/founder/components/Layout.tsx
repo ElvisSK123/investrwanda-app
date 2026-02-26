@@ -124,7 +124,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
           </div>
           <div className="flex flex-col">
             <span className="font-bold text-lg leading-tight tracking-tight text-slate-800">External Portal</span>
-            <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest leading-none">Invest Rwanda</span>
+            <span className="text-[10px] font-black text-blue-600 tracking-widest leading-none">Invest Rwanda</span>
           </div>
         </div>
 
@@ -143,11 +143,6 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
             label="Meetings"
             active={activeTab === 'meetings'}
             onClick={() => setActiveTab('meetings')}
-          />
-          <SidebarItem
-            label="Messages"
-            active={activeTab === 'messages'}
-            onClick={() => setActiveTab('messages')}
           />
           <SidebarItem
             label="Analytics"
@@ -315,8 +310,6 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
 
                           if (tType === 'meeting_request' || tType === 'meeting' || tTitle.includes('meeting') || tMsg.includes('meeting')) {
                             setActiveTab('meetings');
-                          } else if (tType === 'message' || tTitle.includes('message') || tMsg.includes('message')) {
-                            setActiveTab('messages');
                           } else if (tType === 'opportunity' || tTitle.includes('opportunity') || tMsg.includes('opportunity')) {
                             setActiveTab('listings');
                           }
@@ -376,7 +369,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
                 <div className="absolute right-0 mt-3 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-200/60 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                   {/* Account Info Header */}
                   <div className="p-4 bg-slate-50/50 border-b border-slate-100">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Account</p>
+                    <p className="text-xs font-bold text-slate-400 tracking-wider mb-1">Account</p>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
                         <Mail size={18} />

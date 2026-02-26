@@ -8,6 +8,14 @@ export interface UploadedFile {
 }
 
 /**
+ * Get auth headers for upload requests
+ */
+const getAuthHeaders = () => {
+    const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+/**
  * Upload Service
  * Handles file uploads (images and documents)
  */
@@ -28,6 +36,7 @@ export const uploadService = {
             const response = await axios.post(`${API_BASE_URL}/upload/images`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
+                    ...getAuthHeaders(),
                 },
             });
             console.log('Image upload response:', response.data);
@@ -52,6 +61,7 @@ export const uploadService = {
         const response = await axios.post(`${API_BASE_URL}/upload/documents`, formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
+                ...getAuthHeaders(),
             },
         });
 
@@ -59,7 +69,9 @@ export const uploadService = {
     },
 
     deleteFile: async (filename: string): Promise<{ success: boolean; message: string }> => {
-        const response = await axios.delete(`${API_BASE_URL}/upload/${filename}`);
+        const response = await axios.delete(`${API_BASE_URL}/upload/${filename}`, {
+            headers: getAuthHeaders(),
+        });
         return response.data;
     },
 
@@ -79,6 +91,7 @@ export const uploadService = {
             const response = await axios.post(`${API_BASE_URL}/upload/videos`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
+                    ...getAuthHeaders(),
                 },
             });
             console.log('Video upload response:', response.data);

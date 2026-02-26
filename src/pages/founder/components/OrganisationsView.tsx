@@ -78,7 +78,7 @@ const OrganisationsView: React.FC = () => {
                                 <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                     <Building size={24} />
                                 </div>
-                                <span className="px-2 py-1 bg-green-100 text-green-700 text-[10px] font-bold rounded-full uppercase">Active</span>
+                                <span className="px-2 py-1 bg-green-100 text-green-700 text-[10px] font-bold rounded-full">Active</span>
                             </div>
                             <h3 className="text-lg font-bold text-slate-900 mb-1">{org.name}</h3>
                             <p className="text-sm text-slate-500 mb-4">{org.type} • {org.location}</p>

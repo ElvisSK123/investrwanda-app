@@ -160,27 +160,31 @@ app.use(`${API_PREFIX}/account`, settingsRoutes); // Alias for login-activity
 // ==================== INVESTMENTS ROUTES ====================
 app.get(`${API_PREFIX}/investments`, authenticateToken, async (req, res) => {
     try {
-        const { investor_id, seller_id, sort, limit } = req.query;
+        const { investor_id, sort, limit } = req.query;
 
-        let query = 'SELECT * FROM investments WHERE 1=1';
+        let query = `
+            SELECT i.*, l.title as listing_title, l.category, l.cover_image_url
+            FROM investments i
+            LEFT JOIN listings l ON i.listing_id = l.id
+            WHERE 1=1
+        `;
         const params = [];
         let paramCount = 0;
 
         if (investor_id) {
             paramCount++;
-            query += ` AND investor_id = $${paramCount}`;
+            query += ` AND i.investor_id = $${paramCount}`;
             params.push(investor_id);
-        }
-
-        if (seller_id) {
+        } else {
+            // Default: filter by current user as investor or listing owner
             paramCount++;
-            query += ` AND seller_id = $${paramCount}`;
-            params.push(seller_id);
+            query += ` AND (i.investor_id = $${paramCount} OR l.founder_id = $${paramCount})`;
+            params.push(req.user.id);
         }
 
         const sortField = sort?.startsWith('-') ? sort.substring(1) : sort || 'created_at';
         const sortOrder = sort?.startsWith('-') ? 'DESC' : 'ASC';
-        query += ` ORDER BY ${sortField} ${sortOrder}`;
+        query += ` ORDER BY i.${sortField} ${sortOrder}`;
 
         if (limit) {
             paramCount++;
@@ -206,17 +210,15 @@ app.post(`${API_PREFIX}/investments`, authenticateToken, async (req, res) => {
     try {
         const { listing_id, amount, payment_method } = req.body;
 
-        const listingResult = await pool.query('SELECT founder_id FROM listings WHERE id = $1', [listing_id]);
+        const listingResult = await pool.query('SELECT id FROM listings WHERE id = $1', [listing_id]);
         if (listingResult.rows.length === 0) {
             return res.status(404).json({ error: 'Listing not found' });
         }
 
-        const seller_id = listingResult.rows[0].founder_id;
-
         const result = await pool.query(
-            `INSERT INTO investments (listing_id, investor_id, seller_id, amount, payment_method, status)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-            [listing_id, req.user.id, seller_id, amount, payment_method, 'initiated']
+            `INSERT INTO investments (listing_id, investor_id, amount, payment_method, status)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+            [listing_id, req.user.id, amount, payment_method, 'initiated']
         );
 
         const investment = {
@@ -231,20 +233,97 @@ app.post(`${API_PREFIX}/investments`, authenticateToken, async (req, res) => {
     }
 });
 
+// Confirm a deal (founder confirms an investment)
+app.post(`${API_PREFIX}/investments/confirm`, authenticateToken, async (req, res) => {
+    try {
+        const { listing_id, investor_name, investor_email, amount, deal_type, confirmed_at, notes } = req.body;
+
+        if (!listing_id || !investor_name || !amount) {
+            return res.status(400).json({ error: 'listing_id, investor_name, and amount are required' });
+        }
+
+        // Verify listing belongs to current user
+        const listingResult = await pool.query('SELECT founder_id, title FROM listings WHERE id = $1', [listing_id]);
+        if (listingResult.rows.length === 0) {
+            return res.status(404).json({ error: 'Listing not found' });
+        }
+        if (String(listingResult.rows[0].founder_id) !== String(req.user.id)) {
+            return res.status(403).json({ error: 'You can only confirm deals for your own listings' });
+        }
+
+        // Look up investor by email (optional — may not be a registered user)
+        let investorId = null;
+        if (investor_email) {
+            const investorResult = await pool.query('SELECT id FROM users WHERE email = $1', [investor_email]);
+            if (investorResult.rows.length > 0) {
+                investorId = investorResult.rows[0].id;
+            }
+        }
+
+        const result = await pool.query(
+            `INSERT INTO investments (listing_id, investor_id, amount, payment_method, status, investor_name, investor_email, deal_type, confirmed_at, notes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+            [listing_id, investorId, amount, deal_type || 'Equity', 'completed', investor_name, investor_email, deal_type || 'Equity', confirmed_at || new Date().toISOString(), notes || null]
+        );
+
+        // Create notification for investor if they have an account
+        if (investorId) {
+            try {
+                await pool.query(
+                    `INSERT INTO notifications (user_id, type, title, message, related_id, related_type)
+                     VALUES ($1, 'deal_confirmed', 'Deal Confirmed', $2, $3, 'investment')`,
+                    [investorId, `Your investment in "${listingResult.rows[0].title}" has been confirmed by the founder.`, result.rows[0].id]
+                );
+            } catch (notifErr) {
+                console.error('Failed to create deal notification:', notifErr.message);
+            }
+        }
+
+        res.status(201).json({ success: true, investment_id: String(result.rows[0].id), investment: result.rows[0] });
+    } catch (error) {
+        console.error('Confirm deal error:', error);
+        res.status(500).json({ error: 'Failed to confirm deal' });
+    }
+});
+
+// Get closed deals (optionally filtered by listing)
+app.get(`${API_PREFIX}/investments/closed`, authenticateToken, async (req, res) => {
+    try {
+        const { listing_id } = req.query;
+        let query = `
+            SELECT i.*, l.title as listing_title, l.category
+            FROM investments i
+            LEFT JOIN listings l ON i.listing_id = l.id
+            WHERE i.status = 'completed'
+            AND (i.investor_id = $1 OR l.founder_id = $1)
+        `;
+        const params = [req.user.id];
+        let paramCount = 1;
+
+        if (listing_id) {
+            paramCount++;
+            query += ` AND i.listing_id = $${paramCount}`;
+            params.push(listing_id);
+        }
+
+        query += ' ORDER BY i.created_at DESC';
+        const result = await pool.query(query, params);
+
+        res.json({ deals: result.rows });
+    } catch (error) {
+        console.error('Get closed deals error:', error);
+        res.status(500).json({ error: 'Failed to fetch closed deals' });
+    }
+});
+
 // ==================== INQUIRIES ROUTES ====================
 app.get(`${API_PREFIX}/inquiries`, authenticateToken, async (req, res) => {
     try {
-        const { seller_id, investor_id, sort, limit } = req.query;
+        const { investor_id, sort, limit } = req.query;
 
         let query = 'SELECT * FROM inquiries WHERE 1=1';
         const params = [];
         let paramCount = 0;
-
-        if (seller_id) {
-            paramCount++;
-            query += ` AND seller_id = $${paramCount}`;
-            params.push(seller_id);
-        }
 
         if (investor_id) {
             paramCount++;
@@ -280,19 +359,17 @@ app.post(`${API_PREFIX}/inquiries`, authenticateToken, async (req, res) => {
     try {
         const { listing_id, subject, message } = req.body;
 
-        const listingResult = await pool.query('SELECT founder_id FROM listings WHERE id = $1', [listing_id]);
+        const listingResult = await pool.query('SELECT id FROM listings WHERE id = $1', [listing_id]);
         if (listingResult.rows.length === 0) {
             return res.status(404).json({ error: 'Listing not found' });
         }
 
-        const seller_id = listingResult.rows[0].founder_id;
-
         await pool.query('UPDATE listings SET inquiries_count = COALESCE(inquiries_count, 0) + 1 WHERE id = $1', [listing_id]);
 
         const result = await pool.query(
-            `INSERT INTO inquiries (listing_id, investor_id, seller_id, subject, message, status)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-            [listing_id, req.user.id, seller_id, subject, message, 'new']
+            `INSERT INTO inquiries (listing_id, investor_id, subject, message, status)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+            [listing_id, req.user.id, subject, message, 'new']
         );
 
         const inquiry = {
@@ -483,10 +560,27 @@ app.use((err, req, res, next) => {
     });
 });
 
-server.listen(PORT, () => {
+// Auto-migrate: ensure investments table has deal-confirmation columns
+const runInvestmentsMigration = async () => {
+    try {
+        await pool.query(`
+            ALTER TABLE investments ADD COLUMN IF NOT EXISTS investor_name VARCHAR(255);
+            ALTER TABLE investments ADD COLUMN IF NOT EXISTS investor_email VARCHAR(255);
+            ALTER TABLE investments ADD COLUMN IF NOT EXISTS deal_type VARCHAR(100);
+            ALTER TABLE investments ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMP;
+            ALTER TABLE investments ADD COLUMN IF NOT EXISTS notes TEXT;
+        `);
+        console.log('Investments migration check complete');
+    } catch (err) {
+        console.error('Investments migration warning:', err.message);
+    }
+};
+
+server.listen(PORT, async () => {
     console.log(`Server running on port ${PORT}`);
     console.log(`API available at http://localhost:${PORT}`);
     console.log(`WebSocket server ready`);
+    await runInvestmentsMigration();
 });
 
 module.exports = { app, server, io };

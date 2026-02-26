@@ -42,6 +42,7 @@ export const meetingService = {
         duration_minutes?: number;
         location?: string;
         meeting_link?: string;
+        status?: string;
     }): Promise<Meeting> => {
         const response = await apiClient.post('/meetings', data) as any;
         return response;

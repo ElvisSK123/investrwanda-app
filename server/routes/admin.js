@@ -336,8 +336,8 @@ router.delete('/users/:userId', async (req, res) => {
         // Remove dependencies
         await pool.query('DELETE FROM messages WHERE sender_id = $1 OR receiver_id = $1', [userId]);
         await pool.query('DELETE FROM meetings WHERE host_id = $1 OR guest_id = $1', [userId]);
-        await pool.query('DELETE FROM investments WHERE investor_id = $1 OR seller_id = $1', [userId]);
-        await pool.query('DELETE FROM inquiries WHERE investor_id = $1 OR seller_id = $1', [userId]);
+        await pool.query('DELETE FROM investments WHERE investor_id = $1 OR listing_id IN (SELECT id FROM listings WHERE founder_id = $1)', [userId]);
+        await pool.query('DELETE FROM inquiries WHERE investor_id = $1 OR listing_id IN (SELECT id FROM listings WHERE founder_id = $1)', [userId]);
         await pool.query('DELETE FROM favorites WHERE user_id = $1', [userId]);
         await pool.query('DELETE FROM kyc_verifications WHERE user_id = $1', [userId]);
         await pool.query('DELETE FROM audit_logs WHERE user_id = $1', [userId]);

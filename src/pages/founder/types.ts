@@ -24,46 +24,34 @@ export interface Listing {
   clicks: number;
   requests: number;
 
-  // Form Fields for Editing
   investmentType?: string;
   fundingNeeded?: string;
   asking?: string;
-  minimumInvestment?: string;
   expectedRoi?: string;
   duration?: string;
-  valuation?: string;
   riskLevel?: 'Low' | 'Medium' | 'High';
   description?: string;
   problem?: string;
   solution?: string;
   problemSolution?: string;
-  valueProposition?: string;
   competitiveAdvantage?: string;
   productDescription?: string;
   marketOpportunity?: string;
   expansionVision?: string;
   structureType?: string;
-  revenueYear1?: string;
-  revenueYear2?: string;
-  revenueYear3?: string;
-  performanceSummary?: string;
-  breakEvenTimeline?: string;
   useOfFunds?: string;
   reportingFrequency?: string;
+  breakEvenTimeline?: string;
   financials?: {
     revenue?: string;
-    revenueYear1?: string;
-    revenueYear2?: string;
-    revenueYear3?: string;
     growth?: string;
     margin?: string;
     forecast?: string;
-    performanceSummary?: string;
   };
 }
 
 
-export type DashboardTab = 'listings' | 'users' | 'meetings' | 'messages' | 'analytics' | 'create' | 'profile' | 'organisations' | 'settings';
+export type DashboardTab = 'listings' | 'users' | 'meetings' | 'analytics' | 'create' | 'profile' | 'organisations' | 'settings';
 
 export interface InvestmentFormData {
   // Section 1: Basic Information
@@ -76,8 +64,7 @@ export interface InvestmentFormData {
   sector: string;
   cell: string;
   village: string;
-  capitalRequired: string; // Total Capital Required
-  minimumInvestment: string;
+  capitalRequired: string;
   expectedRoi: string;
   investmentDuration: string;
   riskLevel: 'Low' | 'Medium' | 'High';
@@ -86,37 +73,31 @@ export interface InvestmentFormData {
   executiveSummary: string;
   problem: string;
   solution: string;
-  whyThisOpportunity: string;
   competitiveAdvantage: string;
   productDescription: string;
   marketOpportunity: string;
   expansionVision: string;
 
   // Section 3: Financial & Investment Structure
-  structureType: string; // Equity / Profit Share / Fixed Return
-  revenueYear1: string;
-  revenueYear2: string;
-  revenueYear3: string;
-  growth: string;
-  margin: string;
-  forecast: string;
-  performanceSummary: string;
-  breakEvenTimeline: string;
-  useOfFunds: string; // Bullet input
-  reportingFrequency: string; // Monthly / Quarterly / Annually
+  structureType: string;
+  useOfFunds: string;
+  reportingFrequency: string;
 
   // Section 4: Media & Documents
   coverImage: File | null;
-  galleryImages: File[]; // Project Gallery
-  landPhotos: File[]; // Land / Asset Photos
-
-  pitchVideo: File | null; // Project Pitch Video
-  walkthroughVideo: File | null; // Site Walkthrough Video
-  founderVideo: File | null; // Founder Introduction Video
-
+  galleryImages: File[];
+  landPhotos: File[];
+  pitchVideo: File | null;
+  walkthroughVideo: File | null;
+  founderVideo: File | null;
   businessPlan: File | null;
-  financialModel: File | null;
-  permits: File | null;
+
+  // Existing media URLs (populated during edit mode)
+  existingCoverImageUrl?: string;
+  existingGalleryUrls?: string[];
+  existingPitchVideoUrl?: string;
+  existingBusinessPlanUrl?: string;
+  existingBusinessPlanName?: string;
 
   // Legacy/Helper fields (keep if needed for backward compatibility or internal logic)
   pitchSummary?: string;

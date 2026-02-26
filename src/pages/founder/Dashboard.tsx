@@ -12,7 +12,6 @@ import SettingsView from './components/SettingsView';
 // Admin Views
 import UsersView from './components/UsersView';
 import MeetingsView from './components/MeetingsView';
-import MessagesView from './components/MessagesView';
 
 // Error Boundary to catch render crashes in tab content
 interface ErrorBoundaryState { hasError: boolean; error: string }
@@ -91,8 +90,6 @@ const FounderDashboard: React.FC = () => {
         return <UsersView />;
       case 'meetings':
         return <MeetingsView />;
-      case 'messages':
-        return <MessagesView />;
       default:
         return <ListingsView onNavigate={handleNavigate} />;
     }

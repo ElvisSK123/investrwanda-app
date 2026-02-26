@@ -108,8 +108,8 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
       const response = await listingService.getFounderListings(currentUser.id);
       const mappedListings: Listing[] = (response && Array.isArray(response.listings)) ? response.listings.map((item: any) => ({
         ...item,
-        fundingGoal: parseFloat(item.asking_price || item.asking || item.funding_needed || '0'),
-        roi: parseFloat(item.roi || item.expected_roi || '0'),
+        fundingGoal: parseFloat(item.asking_price || item.asking || item.funding_needed || '0') || 0,
+        roi: parseFloat(item.roi || item.expected_roi || '0') || 0,
         createdAt: new Date(item.created_at || Date.now()).toLocaleDateString(),
         views: item.views || 0,
         saves: 0,
@@ -251,11 +251,11 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Listing Title</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Goal</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">ROI</th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">Actions</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider">Listing Title</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider">Status</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider text-right">Goal</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider text-right">ROI</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -283,7 +283,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
                               setStatusMenuId(statusMenuId === item.id ? null : item.id);
                             }}
                             disabled={isUpdating}
-                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border uppercase tracking-wide transition-all hover:shadow-sm ${statusOpt.style} ${isUpdating ? 'opacity-60 cursor-wait' : 'cursor-pointer hover:opacity-80'}`}
+                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border tracking-wide transition-all hover:shadow-sm ${statusOpt.style} ${isUpdating ? 'opacity-60 cursor-wait' : 'cursor-pointer hover:opacity-80'}`}
                           >
                             {isUpdating ? <Loader2 size={11} className="animate-spin" /> : statusOpt.icon}
                             {item.status}
@@ -380,7 +380,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
 
               {/* Status Changer in Side Panel */}
               <div className="mb-5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Status</p>
+                <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-2">Status</p>
                 <div className="grid grid-cols-2 gap-2">
                   {STATUS_OPTIONS.map(opt => (
                     <button
@@ -422,7 +422,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
                     onClick={() => {
                       setDealFormData({
                         ...dealFormData,
-                        amount: selectedListing.fundingGoal
+                        amount: selectedListing.fundingGoal || 0
                       });
                       setShowDealModal(true);
                     }}
@@ -460,108 +460,113 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
       {/* Deal Confirmation Modal */}
       {showDealModal && selectedListing && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-[0_32px_64px_-16px_rgba(0,0,0,0.2)] overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <div className="bg-white rounded-3xl w-full max-w-xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.2)] overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <div>
-                <h2 className="text-xl font-bold text-slate-800">Confirm Closed Deal</h2>
-                <p className="text-xs text-slate-500 font-medium">Official investment record for {selectedListing.title}</p>
+                <h2 className="text-lg font-bold text-slate-800">Confirm Closed Deal</h2>
+                <p className="text-[10px] text-slate-500 font-medium">Official investment record for {selectedListing.title}</p>
               </div>
               <button onClick={() => setShowDealModal(false)} className="p-2 hover:bg-white rounded-full text-slate-400 transition-colors shadow-sm">
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmDeal} className="p-8 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investor Name</label>
-                  <input
-                    type="text"
-                    required
-                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
-                    placeholder="e.g. John Smith"
-                    value={dealFormData.investor_name}
-                    onChange={e => setDealFormData({ ...dealFormData, investor_name: e.target.value })}
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investor Email</label>
-                  <input
-                    type="email"
-                    required
-                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
-                    placeholder="investor@example.com"
-                    value={dealFormData.investor_email}
-                    onChange={e => setDealFormData({ ...dealFormData, investor_email: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Deal Amount ($)</label>
-                  <input
-                    type="number"
-                    required
-                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
-                    value={dealFormData.amount}
-                    onChange={e => setDealFormData({ ...dealFormData, amount: parseFloat(e.target.value) })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investment Type</label>
-                  <select
-                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner appearance-none cursor-pointer"
-                    value={dealFormData.deal_type}
-                    onChange={e => setDealFormData({ ...dealFormData, deal_type: e.target.value as any })}
-                  >
-                    <option value="Equity">Equity</option>
-                    <option value="Profit Share">Profit Share</option>
-                    <option value="Asset Purchase">Asset Purchase</option>
-                  </select>
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Confirmation Date</label>
-                  <input
-                    type="date"
-                    required
-                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner"
-                    value={dealFormData.confirmed_at}
-                    onChange={e => setDealFormData({ ...dealFormData, confirmed_at: e.target.value })}
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Investment Notes (Optional)</label>
-                  <textarea
-                    className="w-full p-3.5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 focus:bg-white focus:border-blue-500 outline-none transition-all shadow-inner min-h-[100px] resize-none"
-                    placeholder="Details about the deal terms..."
-                    value={dealFormData.notes}
-                    onChange={e => setDealFormData({ ...dealFormData, notes: e.target.value })}
-                  />
+            <form onSubmit={handleConfirmDeal} className="p-5 space-y-4">
+              <div className="bg-slate-50/80 rounded-[1.5rem] p-5 border border-slate-100/50 space-y-4 shadow-sm">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2 md:col-span-1">
+                    <label className="block text-[10px] font-black text-slate-400 tracking-widest mb-1.5 px-0.5">Investor Name</label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all shadow-sm"
+                      placeholder="e.g. John Smith"
+                      value={dealFormData.investor_name}
+                      onChange={e => setDealFormData({ ...dealFormData, investor_name: e.target.value })}
+                    />
+                  </div>
+                  <div className="col-span-2 md:col-span-1">
+                    <label className="block text-[10px] font-black text-slate-400 tracking-widest mb-1.5 px-0.5">Investor Email</label>
+                    <input
+                      type="email"
+                      required
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all shadow-sm"
+                      placeholder="investor@example.com"
+                      value={dealFormData.investor_email}
+                      onChange={e => setDealFormData({ ...dealFormData, investor_email: e.target.value })}
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <label className="block text-[10px] font-black text-slate-400 tracking-widest mb-1.5 px-0.5">Deal Amount ($)</label>
+                    <input
+                      type="number"
+                      required
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all shadow-sm"
+                      value={dealFormData.amount || ''}
+                      onChange={e => setDealFormData({ ...dealFormData, amount: parseFloat(e.target.value) || 0 })}
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <label className="block text-[10px] font-black text-slate-400 tracking-widest mb-1.5 px-0.5">Investment Type</label>
+                    <div className="relative">
+                      <select
+                        className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all shadow-sm appearance-none cursor-pointer"
+                        value={dealFormData.deal_type}
+                        onChange={e => setDealFormData({ ...dealFormData, deal_type: e.target.value as any })}
+                      >
+                        <option value="Equity">Equity</option>
+                        <option value="Profit Share">Profit Share</option>
+                        <option value="Asset Purchase">Asset Purchase</option>
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
+                    </div>
+                  </div>
+                  <div className="col-span-2 md:col-span-1">
+                    <label className="block text-[10px] font-black text-slate-400 tracking-widest mb-1.5 px-0.5">Confirmation Date</label>
+                    <input
+                      type="date"
+                      required
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all shadow-sm"
+                      value={dealFormData.confirmed_at}
+                      onChange={e => setDealFormData({ ...dealFormData, confirmed_at: e.target.value })}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[10px] font-black text-slate-400 tracking-widest mb-1.5 px-0.5">Investment Notes</label>
+                    <textarea
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all shadow-sm min-h-[80px] resize-none"
+                      placeholder="Details about the deal terms..."
+                      value={dealFormData.notes}
+                      onChange={e => setDealFormData({ ...dealFormData, notes: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="pt-4 flex gap-3">
+              <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={() => setShowDealModal(false)}
-                  className="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl text-sm font-bold hover:bg-slate-200 transition-all border border-slate-200/50"
+                  className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-200 transition-all border border-slate-200/50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updatingId === selectedListing.id}
-                  className="flex-[2] py-4 bg-blue-600 text-white rounded-2xl text-sm font-bold hover:bg-blue-700 transition-all shadow-xl shadow-blue-600/30 flex items-center justify-center gap-2 disabled:opacity-70"
+                  className="flex-[2] py-3 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all shadow-xl shadow-blue-600/20 flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {updatingId === selectedListing.id ? (
-                    <Loader2 className="animate-spin" size={18} />
+                    <Loader2 className="animate-spin" size={16} />
                   ) : (
-                    <CheckCircle2 size={18} />
+                    <CheckCircle2 size={16} />
                   )}
                   Confirm Official Deal
                 </button>
               </div>
 
               <p className="text-[10px] text-center text-slate-400 font-medium px-4">
-                By confirming, this project will be marked as closed and the investor will receive a professional notification for verification.
+                This project will be marked as closed and the investor will be notified.
               </p>
             </form>
           </div>

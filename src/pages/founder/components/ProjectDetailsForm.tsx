@@ -65,18 +65,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">
-                            Why This Opportunity? (Value Proposition) <span className="text-red-500">*</span>
-                        </label>
-                        <textarea
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
-                            placeholder="What makes this a unique investment?"
-                            value={formData.whyThisOpportunity}
-                            onChange={(e) => updateFormData({ whyThisOpportunity: e.target.value })}
-                        />
-                    </div>
-                    <div>
+                    <div className="md:col-span-2">
                         <label className="block text-sm font-bold text-slate-700 mb-2">
                             Competitive Advantage <span className="text-red-500">*</span>
                         </label>

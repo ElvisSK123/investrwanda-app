@@ -171,7 +171,18 @@ router.get('/:id', authenticateToken, async (req, res) => {
 router.post('/', authenticateToken, async (req, res) => {
     try {
         const pool = req.app.get('db');
-        const { participant_id, listing_id, initial_message } = req.body;
+    let { participant_id, listing_id, initial_message } = req.body;
+
+        // If no participant_id provided, resolve from listing's founder
+        if (!participant_id && listing_id) {
+            const listingResult = await pool.query(
+                `SELECT COALESCE(founder_id, (SELECT id FROM users WHERE email = founder_email LIMIT 1), (SELECT id FROM users WHERE email = 'investrwanda@gmail.com' LIMIT 1)) as founder_id FROM listings WHERE id = $1`,
+                [listing_id]
+            );
+            if (listingResult.rows.length > 0 && listingResult.rows[0].founder_id) {
+                participant_id = listingResult.rows[0].founder_id;
+            }
+        }
 
         if (!participant_id) {
             return res.status(400).json({ error: 'Participant ID is required' });

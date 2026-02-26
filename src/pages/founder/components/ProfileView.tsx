@@ -143,7 +143,7 @@ const ProfileView: React.FC = () => {
                     <div className="text-center md:text-left flex-1">
                         <h2 className="text-2xl font-extrabold text-slate-900 mb-1">{user.full_name || user.fullName}</h2>
                         <p className="text-slate-500 font-medium mb-3">{user.email}</p>
-                        <span className="inline-flex px-3 py-1 bg-blue-100 text-blue-700 text-xs font-extrabold rounded-full uppercase tracking-wide">
+                        <span className="inline-flex px-3 py-1 bg-blue-100 text-blue-700 text-xs font-extrabold rounded-full tracking-wide">
                             {user.role || 'Founder'}
                         </span>
                     </div>
@@ -151,35 +151,35 @@ const ProfileView: React.FC = () => {
 
                 <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div className="space-y-1">
-                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <label className="text-[10px] font-extrabold text-slate-400 tracking-widest flex items-center gap-2">
                             <User className="w-3 h-3" /> Full Name
                         </label>
                         <p className="font-bold text-slate-900 text-lg">{user.full_name || user.fullName}</p>
                     </div>
 
                     <div className="space-y-1">
-                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <label className="text-[10px] font-extrabold text-slate-400 tracking-widest flex items-center gap-2">
                             <Mail className="w-3 h-3" /> Email Address
                         </label>
                         <p className="font-bold text-slate-900 text-lg">{user.email}</p>
                     </div>
 
                     <div className="space-y-1">
-                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <label className="text-[10px] font-extrabold text-slate-400 tracking-widest flex items-center gap-2">
                             <Phone className="w-3 h-3" /> Phone Number
                         </label>
                         <p className="font-bold text-slate-900 text-lg">{user.phone || 'Not specified'}</p>
                     </div>
 
                     <div className="space-y-1">
-                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <label className="text-[10px] font-extrabold text-slate-400 tracking-widest flex items-center gap-2">
                             <MapPin className="w-3 h-3" /> Location
                         </label>
                         <p className="font-bold text-slate-900 text-lg">{user.location || 'Not specified'}</p>
                     </div>
 
                     <div className="col-span-1 md:col-span-2 space-y-2 pt-4 border-t border-slate-100">
-                        <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <label className="text-[10px] font-extrabold text-slate-400 tracking-widest flex items-center gap-2">
                             <FileText className="w-3 h-3" /> Bio
                         </label>
                         <p className="font-medium text-slate-600 leading-relaxed">{user.bio || 'No bio provided yet.'}</p>
@@ -206,7 +206,7 @@ const ProfileView: React.FC = () => {
 
                         <div className="grid grid-cols-2 gap-5 mb-8">
                             <div className="space-y-2 col-span-2">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                                <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Full Name</label>
                                 <input
                                     type="text"
                                     value={formData.full_name}
@@ -216,7 +216,7 @@ const ProfileView: React.FC = () => {
                                 />
                             </div>
                             <div className="space-y-2 col-span-2">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Email Address</label>
+                                <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Email Address</label>
                                 <input
                                     type="email"
                                     value={formData.email}
@@ -226,7 +226,7 @@ const ProfileView: React.FC = () => {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Phone Number</label>
+                                <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Phone Number</label>
                                 <input
                                     type="tel"
                                     value={formData.phone}
@@ -236,7 +236,7 @@ const ProfileView: React.FC = () => {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Location</label>
+                                <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Location</label>
                                 <input
                                     type="text"
                                     value={formData.location}
@@ -246,7 +246,7 @@ const ProfileView: React.FC = () => {
                                 />
                             </div>
                             <div className="space-y-2 col-span-2">
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Bio</label>
+                                <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Bio</label>
                                 <textarea
                                     value={formData.bio}
                                     onChange={(e) => setFormData({ ...formData, bio: e.target.value })}

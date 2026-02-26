@@ -14,9 +14,22 @@ router.get('/', async (req, res) => {
   try {
     const pool = req.app.get('db');
 
+    // Auto-heal: backfill founder_id on listings that are missing it
+    pool.query(`
+      UPDATE listings SET founder_id = COALESCE(
+        (SELECT id FROM users WHERE email = listings.founder_email LIMIT 1),
+        (SELECT id FROM users WHERE email = 'investrwanda@gmail.com' LIMIT 1)
+      ) WHERE founder_id IS NULL
+    `).catch(err => console.error('Auto-heal founder_id failed:', err));
+
     let query = `
       SELECT 
         l.*,
+        COALESCE(
+          l.founder_id,
+          (SELECT u.id FROM users u WHERE u.email = l.founder_email LIMIT 1),
+          (SELECT u.id FROM users u WHERE u.email = 'investrwanda@gmail.com' LIMIT 1)
+        ) as founder_id,
         COALESCE(
           json_agg(
             DISTINCT jsonb_build_object(
@@ -80,6 +93,9 @@ router.get('/', async (req, res) => {
         params.push(status);
         paramCount++;
       }
+    } else {
+      // By default, exclude Draft listings from public/investor views
+      query += ` AND l.status != 'Draft'`;
     }
 
     if (search) {
@@ -120,6 +136,11 @@ router.get('/:id', async (req, res) => {
     const query = `
       SELECT 
         l.*,
+        COALESCE(
+          l.founder_id,
+          (SELECT u.id FROM users u WHERE u.email = l.founder_email LIMIT 1),
+          (SELECT u.id FROM users u WHERE u.email = 'investrwanda@gmail.com' LIMIT 1)
+        ) as founder_id,
         COALESCE(
           json_agg(
             DISTINCT jsonb_build_object(
@@ -383,7 +404,7 @@ router.post('/',
         marketOpportunity, expansionVision, valuation, minimumInvestment, duration,
         financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
         trackRecord, organizationType, organizationName,
-        req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakevenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
+        req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakEvenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
         req.body.structureType
       ]);
 
@@ -525,19 +546,19 @@ router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, r
         financials_growth = COALESCE($41, financials_growth),
         financials_margin = COALESCE($42, financials_margin),
         financials_forecast = COALESCE($43, financials_forecast),
-        financials_summary = COALESCE($45, financials_summary),
-        track_record = COALESCE($46, track_record),
-        organization_type = COALESCE($47, organization_type),
-        organization_name = COALESCE($48, organization_name),
-        revenue_year1 = COALESCE($49, revenue_year1),
-        revenue_year2 = COALESCE($50, revenue_year2),
-        revenue_year3 = COALESCE($51, revenue_year3),
-        break_even_timeline = COALESCE($52, break_even_timeline),
-        use_of_funds = COALESCE($53, use_of_funds),
-        reporting_frequency = COALESCE($54, reporting_frequency),
-        structure_type = COALESCE($55, structure_type),
+        financials_summary = COALESCE($44, financials_summary),
+        track_record = COALESCE($45, track_record),
+        organization_type = COALESCE($46, organization_type),
+        organization_name = COALESCE($47, organization_name),
+        revenue_year1 = COALESCE($48, revenue_year1),
+        revenue_year2 = COALESCE($49, revenue_year2),
+        revenue_year3 = COALESCE($50, revenue_year3),
+        break_even_timeline = COALESCE($51, break_even_timeline),
+        use_of_funds = COALESCE($52, use_of_funds),
+        reporting_frequency = COALESCE($53, reporting_frequency),
+        structure_type = COALESCE($54, structure_type),
         updated_at = CURRENT_TIMESTAMP
-      WHERE id = $56
+      WHERE id = $55
       RETURNING *
     `;
 
@@ -655,6 +676,11 @@ router.get('/founder/:founderId', async (req, res) => {
     const query = `
       SELECT 
         l.*,
+        COALESCE(
+          l.founder_id,
+          (SELECT u.id FROM users u WHERE u.email = l.founder_email LIMIT 1),
+          (SELECT u.id FROM users u WHERE u.email = 'investrwanda@gmail.com' LIMIT 1)
+        ) as founder_id,
         COALESCE(
           json_agg(
             DISTINCT jsonb_build_object(

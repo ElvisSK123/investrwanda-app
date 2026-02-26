@@ -163,7 +163,7 @@ const normalizeListing = (listing: any): Listing => {
         founderEmail: listing.founder_email || listing.founderEmail || '',
         founderPhone: listing.founder_phone || listing.founderPhone || '',
         founderBio: listing.founder_bio || listing.founderBio || '',
-        founderId: listing.founder_id || listing.founderId || '',
+        founderId: listing.founder_id || listing.founderId || null,
         financialDocuments: [
             ...documents.map((doc: any) => ({
                 name: doc.file_name || doc.fileName || doc.name || 'Document',

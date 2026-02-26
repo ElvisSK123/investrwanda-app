@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
 
 const Sparkline: React.FC<{ color: string; delay: number }> = ({ color, delay }) => (
   <svg viewBox="0 0 100 40" className="w-full h-12 opacity-30 group-hover:opacity-100 transition-opacity duration-700">

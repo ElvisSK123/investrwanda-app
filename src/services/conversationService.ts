@@ -106,7 +106,7 @@ export const conversationService = {
      * Create a new conversation or get existing one
      */
     createConversation: async (data: {
-        participant_id: number;
+        participant_id?: number;
         listing_id?: number;
         initial_message?: string;
     }): Promise<Conversation> => {

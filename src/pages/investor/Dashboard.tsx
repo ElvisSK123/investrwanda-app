@@ -82,6 +82,7 @@ const InvestorDashboard: React.FC = () => {
     maxBudget: 1000000000
   });
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [savedListings, setSavedListings] = useState<any[]>([]);
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
   const [activeView, setActiveView] = useState<ViewType>('dashboard');
   const [currentPage, setCurrentPage] = useState(1);
@@ -94,6 +95,7 @@ const InvestorDashboard: React.FC = () => {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [recentOpportunities, setRecentOpportunities] = useState<Opportunity[]>([]);
   const notificationsRef = useRef<HTMLDivElement>(null);
 
   const sectorDropdownRef = useRef<HTMLDivElement>(null);
@@ -207,24 +209,20 @@ const InvestorDashboard: React.FC = () => {
   const handleBookMeeting = async () => {
     if (!selectedOpportunity) return;
     try {
-      const founderId = selectedOpportunity.founderId;
-      if (!founderId) {
-        alert('This opportunity does not have a linked founder account.');
-        return;
-      }
-
       // Create a tracking record in the backend so the Founder gets a notification
       // and sees a pending record in their MeetingsView dashboard.
-      const tomorrow = new Date(Date.now() + 86400000);
-      const scheduled_at = `${tomorrow.toISOString().split('T')[0]}T10:00:00`;
+      // Now using current timestamp as requested to mark the 'click time'
+      const now = new Date();
+      const scheduled_at = now.toISOString();
 
       await meetingService.createMeeting({
-        title: `Google Calendar Booking Initiated: ${selectedOpportunity.title}`,
+        title: `Meeting Requested: ${selectedOpportunity.title}`,
         scheduled_at,
         listing_id: selectedOpportunity.id,
-        host_id: founderId,
+        host_id: selectedOpportunity.founderId || undefined,
         meeting_type: 'video',
-        location: 'External Calendar',
+        location: 'Virtual Zoom',
+        status: 'Requested',
         duration_minutes: 30
       });
 
@@ -284,8 +282,6 @@ const InvestorDashboard: React.FC = () => {
                 : { lat: -1.9441, lng: 30.0619 }) // Default to Kigali
           },
           fundingNeeded: item?.fundingNeeded || item?.asking || item?.asking_price || 'N/A',
-          valuation: item?.valuation || 'Undisclosed',
-          minimumInvestment: item?.minimumInvestment || item?.minimum_investment || 'N/A',
           pitch: item?.pitchContent || item?.pitch_description || item?.description || 'No pitch available.',
           coverImage: item?.image || item?.cover_image_url || 'https://via.placeholder.com/800',
           thumbnail: item?.image || item?.thumbnail || item?.cover_image_url || 'https://via.placeholder.com/400',
@@ -295,7 +291,6 @@ const InvestorDashboard: React.FC = () => {
           problemSolution: item?.problemSolution || (item?.problem ? `${item.problem}\n\n${item.solution}` : ''),
           productDescription: item?.productDescription || '',
           valueProposition: item?.valueProposition || '',
-          whyThis: item?.valueProposition || '',
           executiveSummary: item?.description || '',
           competitiveAdvantage: item?.competitiveAdvantage || '',
           marketOpportunity: item?.marketOpportunity || '',
@@ -340,28 +335,18 @@ const InvestorDashboard: React.FC = () => {
           founderBio: item?.founderBio || item?.founder_bio || '',
           financials: {
             revenue: item?.revenue || item?.annual_revenue || '',
-            revenueYear1: item?.revenueYear1 || item?.financials?.revenueYear1 || '',
-            revenueYear2: item?.revenueYear2 || item?.financials?.revenueYear2 || '',
-            revenueYear3: item?.revenueYear3 || item?.financials?.revenueYear3 || '',
             growth: item?.financials?.growth || '',
             margin: item?.financials?.margin || '',
             forecast: item?.financials?.forecast || '',
-            performanceSummary: item?.financials?.performanceSummary || '',
             structure: item?.structureType || item?.structure_type || 'Private',
             frequency: item?.reportingFrequency || item?.reporting_frequency || 'N/A',
             breakeven: item?.breakEvenTimeline || item?.break_even_timeline || 'N/A',
-            profitMargin: item?.margin ? parseInt(item.margin.toString()) : undefined,
-            projections: Array.isArray(item?.projections) ? item.projections : [
-              { year: 'Year 1', revenue: parseFloat(item?.revenueYear1 || item?.revenue_year1) || 0, profit: (parseFloat(item?.revenueYear1 || item?.revenue_year1) || 0) * 0.2 },
-              { year: 'Year 2', revenue: parseFloat(item?.revenueYear2 || item?.revenue_year2) || 0, profit: (parseFloat(item?.revenueYear2 || item?.revenue_year2) || 0) * 0.25 },
-              { year: 'Year 3', revenue: parseFloat(item?.revenueYear3 || item?.revenue_year3) || 0, profit: (parseFloat(item?.revenueYear3 || item?.revenue_year3) || 0) * 0.3 }
-            ].filter(p => p.revenue > 0),
-            useOfFunds: item?.useOfFunds ? (Array.isArray(item.useOfFunds) ? item.useOfFunds : [
+            useOfFunds: item?.useOfFunds && Array.isArray(item.useOfFunds) ? item.useOfFunds : [
               { label: 'Operations', percentage: 40 },
               { label: 'Marketing', percentage: 30 },
               { label: 'Product Development', percentage: 20 },
               { label: 'Legal & Misc', percentage: 10 }
-            ]) : undefined
+            ]
           }
         }));
         setOpportunities(mappedOpportunities);
@@ -396,6 +381,7 @@ const InvestorDashboard: React.FC = () => {
         if (response && response.saved_listings) {
           const ids = new Set(response.saved_listings.map((item: any) => String(item.id)));
           setSavedIds(ids);
+          setSavedListings(response.saved_listings);
         }
       } catch (error) {
         console.error('Failed to fetch saved listings:', error);
@@ -433,8 +419,33 @@ const InvestorDashboard: React.FC = () => {
 
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 60000);
+
+    // Initial load of recent opportunities
+    const savedOpts = localStorage.getItem('invest_rwanda_recent_opportunities');
+    if (savedOpts) {
+      try {
+        setRecentOpportunities(JSON.parse(savedOpts));
+      } catch (e) {
+        console.error('Failed to parse recent opportunities', e);
+      }
+    }
+
     return () => clearInterval(interval);
   }, []);
+
+  const saveRecentOpportunity = (opportunity: Opportunity) => {
+    setRecentOpportunities(prev => {
+      const filtered = prev.filter(o => o.id !== opportunity.id);
+      const updated = [opportunity, ...filtered].slice(0, 5);
+      localStorage.setItem('invest_rwanda_recent_opportunities', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const clearRecentOpportunities = () => {
+    setRecentOpportunities([]);
+    localStorage.removeItem('invest_rwanda_recent_opportunities');
+  };
 
 
   useEffect(() => {
@@ -528,6 +539,7 @@ const InvestorDashboard: React.FC = () => {
 
   const handleViewOpportunity = (opportunity: any) => {
     setSelectedOpportunity(opportunity);
+    saveRecentOpportunity(opportunity);
 
     // Record view asynchronously
     if (opportunity?.id) {
@@ -562,29 +574,13 @@ const InvestorDashboard: React.FC = () => {
   };
 
 
-  const handleSendMessage = async (e: React.MouseEvent) => {
+  const handleSendMessage = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!messageInput.trim() || !selectedOpportunity) return;
-
-    try {
-      if (!selectedOpportunity.founderId) {
-        alert('This opportunity does not have a linked founder account to message directly.');
-        return;
-      }
-
-      // Use conversation-based messaging: creates or reuses a conversation with the founder
-      await conversationService.createConversation({
-        participant_id: Number(selectedOpportunity.founderId),
-        listing_id: Number(selectedOpportunity.id),
-        initial_message: messageInput
-      });
-
-      setMessageInput('');
-      alert('Message sent successfully!');
-    } catch (error: any) {
-      console.error('Failed to send message:', error);
-      alert('Failed to send message: ' + (error.response?.data?.error || 'Please try again.'));
-    }
+    const message = messageInput.trim() || "I am interested in this opportunity.";
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/250787932359?text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setMessageInput('');
   };
 
 
@@ -605,7 +601,7 @@ const InvestorDashboard: React.FC = () => {
               <SearchIcon className={`w-4 h-4 ${showSearchResults ? 'text-blue-500' : 'text-slate-400'} mr-3`} />
               <input
                 type="text"
-                placeholder="Search deals, locations, categories..."
+                placeholder="Search Deals, Locations, Categories..."
                 className="bg-transparent border-none outline-none w-full text-sm font-semibold text-slate-700 placeholder:text-slate-400"
                 value={filters.search}
                 onFocus={() => setShowSearchResults(true)}
@@ -616,30 +612,35 @@ const InvestorDashboard: React.FC = () => {
               />
             </div>
 
-            {showSearchResults && filters.search.trim().length >= 2 && (
+            {showSearchResults && (
               <div className="absolute top-[calc(100%+8px)] left-0 w-[450px] bg-white border border-slate-100 rounded-2xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="p-3 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest pl-2">Top Results</span>
-                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{searchResults.length} Results</span>
-                </div>
 
-                <div className="max-h-[380px] overflow-y-auto">
-                  {searchResults.length === 0 ? (
-                    <div className="p-8 text-center">
-                      <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <SearchIcon className="w-5 h-5 text-slate-300" />
+                {/* Recently Viewed Opportunities Section */}
+                {filters.search.trim() === '' && recentOpportunities.length > 0 && (
+                  <div className="border-b border-slate-50">
+                    <div className="p-3 bg-slate-50/50 flex justify-between items-center px-4">
+                      <div className="flex items-center gap-2">
+                        <Eye className="w-3 h-3 text-slate-400" />
+                        <span className="text-[10px] font-extrabold text-slate-400 tracking-widest">Recently Viewed</span>
                       </div>
-                      <p className="text-sm font-bold text-slate-600">No matches found</p>
-                      <p className="text-xs text-slate-400 mt-1">Try a different keyword or location</p>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clearRecentOpportunities();
+                        }}
+                        className="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors"
+                      >
+                        Clear History
+                      </button>
                     </div>
-                  ) : (
                     <div className="p-2 space-y-1">
-                      {searchResults.map((opt) => (
+                      {recentOpportunities.map((opt) => (
                         <div
                           key={opt.id}
                           onClick={() => {
                             setSelectedOpportunity(opt);
                             setShowSearchResults(false);
+                            saveRecentOpportunity(opt);
                           }}
                           className="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition-all group border border-transparent hover:border-slate-100"
                         >
@@ -647,7 +648,7 @@ const InvestorDashboard: React.FC = () => {
                             <img src={opt.coverImage} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors uppercase tracking-tight">{opt.title}</h4>
+                            <h4 className="text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors tracking-tight">{opt.title}</h4>
                             <div className="flex items-center gap-3 mt-1">
                               <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
                                 <MapPin className="w-2.5 h-2.5" />
@@ -663,14 +664,68 @@ const InvestorDashboard: React.FC = () => {
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
-                {searchResults.length > 0 && (
+                {filters.search.trim().length >= 2 && (
+                  <>
+                    <div className="p-3 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
+                      <span className="text-[10px] font-extrabold text-slate-400 tracking-widest pl-2">Top Results</span>
+                      <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{searchResults.length} Results</span>
+                    </div>
+
+                    <div className="max-h-[380px] overflow-y-auto">
+                      {searchResults.length === 0 ? (
+                        <div className="p-8 text-center">
+                          <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <SearchIcon className="w-5 h-5 text-slate-300" />
+                          </div>
+                          <p className="text-sm font-bold text-slate-600">No matches found</p>
+                          <p className="text-xs text-slate-400 mt-1">Try a different keyword or location</p>
+                        </div>
+                      ) : (
+                        <div className="p-2 space-y-1">
+                          {searchResults.map((opt) => (
+                            <div
+                              key={opt.id}
+                              onClick={() => {
+                                saveRecentOpportunity(opt);
+                                setSelectedOpportunity(opt);
+                                setShowSearchResults(false);
+                              }}
+                              className="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 cursor-pointer transition-all group border border-transparent hover:border-slate-100"
+                            >
+                              <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 shadow-sm">
+                                <img src={opt.coverImage} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <h4 className="text-sm font-bold text-slate-800 truncate group-hover:text-blue-600 transition-colors tracking-tight">{opt.title}</h4>
+                                <div className="flex items-center gap-3 mt-1">
+                                  <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                                    <MapPin className="w-2.5 h-2.5" />
+                                    <span className="truncate">{opt.location.province}, {opt.location.district}</span>
+                                  </div>
+                                  <div className="flex items-center gap-1 text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-md">
+                                    <Layers className="w-2.5 h-2.5" />
+                                    <span>{opt.sector}</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transform group-hover:translate-x-1 transition-all" />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                  </>
+                )}
+
+                {filters.search.trim().length >= 2 && searchResults.length > 0 && (
                   <div className="p-2 border-t border-slate-50 bg-slate-50/30">
                     <button
                       onClick={() => setShowSearchResults(false)}
-                      className="w-full py-2.5 text-[10px] font-black text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all uppercase tracking-widest"
+                      className="w-full py-2.5 text-[10px] font-black text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all tracking-widest"
                     >
                       View All Search Results
                     </button>
@@ -754,15 +809,15 @@ const InvestorDashboard: React.FC = () => {
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => setSelectedOpportunity(null)}
-                        className="mr-4 flex items-center text-white/80 hover:text-white transition-all font-bold group text-[10px] uppercase tracking-wider bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10"
+                        className="mr-4 flex items-center text-white/80 hover:text-white transition-all font-bold group text-[10px] tracking-wider bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10"
                       >
                         <ArrowLeft className="w-3 h-3 mr-2 group-hover:-translate-x-1 transition-transform" /> Back
                       </button>
-                      <span className="bg-blue-600/90 text-[10px] uppercase font-bold tracking-wider px-2 py-1 rounded">
+                      <span className="bg-blue-600/90 text-[10px] font-bold tracking-wider px-2 py-1 rounded">
                         {selectedOpportunity.type}
                       </span>
                       {selectedOpportunity.isVerified && (
-                        <span className="flex items-center bg-green-500/90 text-[10px] uppercase font-bold tracking-wider px-2 py-1 rounded">
+                        <span className="flex items-center bg-green-500/90 text-[10px] font-bold tracking-wider px-2 py-1 rounded">
                           <CheckCircle2 className="w-3 h-3 mr-1" />
                           Verified
                         </span>
@@ -779,20 +834,18 @@ const InvestorDashboard: React.FC = () => {
                   <div className="bg-white rounded-3xl p-6 shadow-2xl w-full md:w-80 space-y-4 animate-in slide-in-from-right-8 duration-700">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <div className="text-[10px] text-gray-400 uppercase font-bold">Total Capital</div>
+                        <div className="text-[10px] text-gray-400 font-bold">Total Capital</div>
                         <div className="text-lg font-bold text-gray-900">{selectedOpportunity.totalCapitalRequired || selectedOpportunity.fundingNeeded}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-gray-400 uppercase font-bold">Exp. ROI</div>
+                        <div className="text-[10px] text-gray-400 font-bold">Exp. ROI</div>
                         <div className="text-lg font-bold text-blue-600">{selectedOpportunity.expectedROI || selectedOpportunity.roi}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-gray-400 uppercase font-bold">Duration</div>
-                        <div className="text-lg font-bold text-gray-900">{selectedOpportunity.duration}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-gray-400 uppercase font-bold">Valuation</div>
-                        <div className="text-lg font-bold text-gray-900">{formatCurrency(selectedOpportunity.valuation)}</div>
+                        <div className="text-[10px] text-gray-400 font-bold">Risk Level</div>
+                        <div className={`text-lg font-bold ${selectedOpportunity.riskLevel === 'Low' ? 'text-green-600' :
+                          selectedOpportunity.riskLevel === 'High' ? 'text-red-600' : 'text-amber-600'
+                          }`}>{selectedOpportunity.riskLevel}</div>
                       </div>
                     </div>
                     <div className="pt-4 space-y-3">
@@ -870,16 +923,12 @@ const InvestorDashboard: React.FC = () => {
                 <div className="container mx-auto max-w-4xl pointer-events-auto">
                   <div className="bg-white/80 backdrop-blur-xl border border-white/40 rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.1)] flex flex-col md:flex-row items-center justify-between gap-4">
                     <div className="flex items-center space-x-8 px-4">
-                      <div className="hidden sm:block">
-                        <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Min Investment</div>
-                        <div className="text-sm font-bold text-gray-900">{formatCurrency(selectedOpportunity.minimumInvestment || 10000)}</div>
-                      </div>
                       <div>
-                        <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Expected ROI</div>
+                        <div className="text-[10px] text-gray-500 font-black tracking-widest">Expected ROI</div>
                         <div className="text-sm font-bold text-blue-600">{selectedOpportunity.expectedROI || selectedOpportunity.roi}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Risk</div>
+                        <div className="text-[10px] text-gray-500 font-black tracking-widest">Risk</div>
                         <div className={`text-sm font-bold ${selectedOpportunity.riskLevel === 'Low' ? 'text-green-600' :
                           selectedOpportunity.riskLevel === 'High' ? 'text-red-600' : 'text-amber-600'
                           }`}>{selectedOpportunity.riskLevel}</div>
@@ -890,7 +939,7 @@ const InvestorDashboard: React.FC = () => {
                       <div className="relative flex-1 md:w-64">
                         <input
                           type="text"
-                          placeholder="Message founder..."
+                          placeholder="Send a message to us..."
                           className="w-full bg-white border border-gray-100 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10 font-medium"
                           value={messageInput}
                           onChange={(e) => setMessageInput(e.target.value)}
@@ -922,6 +971,7 @@ const InvestorDashboard: React.FC = () => {
               opportunities={opportunities}
               meetings={meetings}
               activities={notifications}
+              savedListings={savedListings}
               onBack={() => setActiveView('dashboard')}
               onEditProfile={() => setIsEditing(true)}
               onViewOpportunity={handleViewOpportunity}
@@ -1059,7 +1109,7 @@ const InvestorDashboard: React.FC = () => {
                         className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isSectorDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
                       >
                         <div className="flex flex-col items-start leading-tight">
-                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Market Sector</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest">Market Sector</span>
                           <div className="flex items-center gap-1.5">
                             <Layers className={`w-3 h-3 ${filters.sectors.length > 0 ? 'text-blue-600' : 'text-slate-400'}`} />
                             <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.sectors.length > 0 ? 'text-blue-700' : 'text-slate-700'}`}>
@@ -1103,7 +1153,7 @@ const InvestorDashboard: React.FC = () => {
                         className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isTypeDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
                       >
                         <div className="flex flex-col items-start leading-tight">
-                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Deal Type</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest">Deal Type</span>
                           <div className="flex items-center gap-1.5">
                             <Briefcase className={`w-3 h-3 ${filters.type !== 'All' ? 'text-blue-600' : 'text-slate-400'}`} />
                             <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.type !== 'All' ? 'text-blue-700' : 'text-slate-700'}`}>
@@ -1143,7 +1193,7 @@ const InvestorDashboard: React.FC = () => {
                         className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isLocationDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
                       >
                         <div className="flex flex-col items-start leading-tight">
-                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Investment Hub</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest">Investment Hub</span>
                           <div className="flex items-center gap-1.5">
                             <Globe className={`w-3 h-3 ${filters.location !== 'All' ? 'text-blue-600' : 'text-slate-400'}`} />
                             <span className={`text-[11px] font-extrabold whitespace-nowrap ${filters.location !== 'All' ? 'text-blue-700' : 'text-slate-700'}`}>
@@ -1183,7 +1233,7 @@ const InvestorDashboard: React.FC = () => {
                         className={`flex items-center gap-3 pl-4 pr-3 py-2 rounded-[1rem] border transition-all ${isBudgetDropdownOpen ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'}`}
                       >
                         <div className="flex flex-col items-start leading-tight">
-                          <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Budget Range</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest">Budget Range</span>
                           <div className="flex items-center gap-1.5">
                             <Target className={`w-3 h-3 ${(filters.minBudget > 0 || filters.maxBudget < 1000000000) ? 'text-blue-600' : 'text-slate-400'}`} />
                             <span className={`text-[11px] font-extrabold whitespace-nowrap ${(filters.minBudget > 0 || filters.maxBudget < 1000000000) ? 'text-blue-700' : 'text-slate-700'}`}>
@@ -1198,7 +1248,7 @@ const InvestorDashboard: React.FC = () => {
                         <div className="absolute top-[calc(100%+8px)] left-0 w-72 bg-white border border-slate-100 rounded-[1.2rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.15)] z-[60] p-6 animate-slide-right">
                           <div className="space-y-6">
                             <div className="space-y-3">
-                              <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Min Budget</label>
+                              <label className="text-[10px] font-extrabold text-slate-400 tracking-widest block">Min Budget</label>
                               <div className="relative">
                                 <input
                                   type="text"
@@ -1214,7 +1264,7 @@ const InvestorDashboard: React.FC = () => {
                               </div>
                             </div>
                             <div className="space-y-3">
-                              <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Max Budget</label>
+                              <label className="text-[10px] font-extrabold text-slate-400 tracking-widest block">Max Budget</label>
                               <div className="relative">
                                 <input
                                   type="text"
@@ -1297,10 +1347,12 @@ const InvestorDashboard: React.FC = () => {
                                         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-15 pointer-events-none"></div>
 
                                         <div className="relative z-20 flex flex-col h-full">
-                                          <div className="pt-6 px-6 flex justify-between items-start">
-                                            <span className="bg-blue-600/90 backdrop-blur-md text-[9px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-400/30">
+                                          <div className="absolute top-0 left-0 pt-4 pl-4 z-30">
+                                            <span className="bg-blue-600/90 backdrop-blur-md text-[9.5px] font-extrabold tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-600/50">
                                               {opt.sector}
                                             </span>
+                                          </div>
+                                          <div className="pt-6 px-6 flex justify-end items-start">
                                             <button
                                               onClick={(e) => toggleSave(opt.id, e)}
                                               className={`w-8 h-8 flex items-center justify-center transition-all duration-300 ${isSaved ? 'text-blue-400 scale-110 drop-shadow-[0_0_8px_rgba(96,165,250,0.5)]' : 'text-white/70 hover:text-white hover:scale-110'}`}
@@ -1311,7 +1363,7 @@ const InvestorDashboard: React.FC = () => {
 
                                           <div className="mt-auto p-6 space-y-4">
                                             <div>
-                                              <div className="text-[10px] font-extrabold text-blue-400 uppercase tracking-[0.2em] mb-1 flex items-center">
+                                              <div className="text-[10px] font-extrabold text-blue-400 tracking-[0.2em] mb-1 flex items-center">
                                                 <MapPin className="w-3.5 h-3.5 mr-1.5" /> {opt.location.district}
                                               </div>
                                               <h3 className="font-extrabold text-[1.1rem] leading-tight tracking-tight text-white line-clamp-1 group-hover:text-blue-200 transition-colors">
@@ -1325,11 +1377,11 @@ const InvestorDashboard: React.FC = () => {
 
                                             <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
                                               <div>
-                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Target</span>
+                                                <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">Target</span>
                                                 <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
                                               </div>
                                               <div className="text-right">
-                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">ROI</span>
+                                                <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">ROI</span>
                                                 <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
                                               </div>
                                             </div>
@@ -1368,13 +1420,15 @@ const InvestorDashboard: React.FC = () => {
                                         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-15 pointer-events-none"></div>
 
                                         <div className="relative z-20 flex flex-col h-full">
-                                          <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] z-30 flex flex-col items-center justify-center rounded-[1rem]">
-                                            <span className="text-white/90 font-black tracking-[0.2em] uppercase text-sm drop-shadow-md border border-white/20 px-4 py-2 rounded-full">Deal Closed</span>
-                                          </div>
-                                          <div className="pt-6 px-6 flex justify-between items-start">
-                                            <span className="bg-blue-600/90 backdrop-blur-md text-[9px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-400/30">
+                                          <div className="absolute top-0 left-0 pt-4 pl-4 z-40">
+                                            <span className="bg-blue-600/90 backdrop-blur-md text-[9px] font-extrabold tracking-widest px-3 py-1.5 rounded-md text-white border border-blue-400/30">
                                               {opt.sector}
                                             </span>
+                                          </div>
+                                          <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] z-30 flex flex-col items-center justify-center rounded-[1rem]">
+                                            <span className="text-white/90 font-black tracking-[0.2em] text-sm drop-shadow-md border border-white/20 px-4 py-2 rounded-full">Deal Closed</span>
+                                          </div>
+                                          <div className="pt-6 px-6 flex justify-end items-start">
                                             <button
                                               onClick={(e) => toggleSave(opt.id, e)}
                                               className={`w-8 h-8 flex items-center justify-center transition-all duration-300 z-40 ${isSaved ? 'text-blue-400 scale-110 drop-shadow-[0_0_8px_rgba(96,165,250,0.5)]' : 'text-white/70 hover:text-white hover:scale-110'}`}
@@ -1385,7 +1439,7 @@ const InvestorDashboard: React.FC = () => {
 
                                           <div className="mt-auto p-6 space-y-4">
                                             <div>
-                                              <div className="text-[10px] font-extrabold text-blue-400 uppercase tracking-[0.2em] mb-1 flex items-center">
+                                              <div className="text-[10px] font-extrabold text-blue-400 tracking-[0.2em] mb-1 flex items-center">
                                                 <MapPin className="w-3.5 h-3.5 mr-1.5" /> {opt.location.district}
                                               </div>
                                               <h3 className="font-extrabold text-[1.1rem] leading-tight tracking-tight text-white line-clamp-1 transition-colors">
@@ -1399,11 +1453,11 @@ const InvestorDashboard: React.FC = () => {
 
                                             <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
                                               <div>
-                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Target</span>
+                                                <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">Target</span>
                                                 <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
                                               </div>
                                               <div className="text-right">
-                                                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">ROI</span>
+                                                <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">ROI</span>
                                                 <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
                                               </div>
                                             </div>
@@ -1516,12 +1570,12 @@ const InvestorDashboard: React.FC = () => {
                       onChange={handleImageUpload}
                     />
                   </div>
-                  <p className="text-xs font-bold text-slate-500 mt-4 uppercase tracking-widest cursor-pointer hover:text-blue-600 transition-colors" onClick={() => fileInputRef.current?.click()}>Tap to change photo</p>
+                  <p className="text-xs font-bold text-slate-500 mt-4 tracking-widest cursor-pointer hover:text-blue-600 transition-colors" onClick={() => fileInputRef.current?.click()}>Tap to change photo</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-5 mb-8">
                   <div className="space-y-2 col-span-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Full Name</label>
+                    <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Full Name</label>
                     <input
                       type="text"
                       value={formData.name}
@@ -1531,7 +1585,7 @@ const InvestorDashboard: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2 col-span-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Email Address</label>
+                    <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Email Address</label>
                     <input
                       type="email"
                       value={formData.email}
@@ -1541,7 +1595,7 @@ const InvestorDashboard: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2 col-span-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Phone Number</label>
+                    <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Phone Number</label>
                     <input
                       type="tel"
                       value={formData.phone}
@@ -1551,7 +1605,7 @@ const InvestorDashboard: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2 col-span-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Location</label>
+                    <label className="text-xs font-bold text-slate-500 tracking-wider ml-1">Location</label>
                     <input
                       type="text"
                       value={formData.location}
