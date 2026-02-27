@@ -241,7 +241,7 @@ router.post('/draft', authenticateToken, async (req, res) => {
     financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
     trackRecord, organizationType, organizationName,
     revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-    structureType
+    structureType, latitude, longitude
   } = req.body;
 
   try {
@@ -261,8 +261,8 @@ router.post('/draft', authenticateToken, async (req, res) => {
         financials_growth, financials_margin, financials_forecast, financials_summary,
         track_record, organization_type, organization_name,
         revenue_year1, revenue_year2, revenue_year3, break_even_timeline, use_of_funds, reporting_frequency,
-        structure_type
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55)
+        structure_type, latitude, longitude
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57)
       RETURNING *
     `;
 
@@ -279,7 +279,7 @@ router.post('/draft', authenticateToken, async (req, res) => {
       financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
       trackRecord, organizationType, organizationName,
       req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakEvenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
-      req.body.structureType
+      req.body.structureType, latitude || null, longitude || null
     ]);
 
     const listingId = listingResult.rows[0].id;
@@ -364,7 +364,7 @@ router.post('/',
       financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
       trackRecord, organizationType, organizationName,
       revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-      structureType
+      structureType, latitude, longitude
     } = req.body;
 
     try {
@@ -387,8 +387,8 @@ router.post('/',
           financials_growth, financials_margin, financials_forecast, financials_summary,
           track_record, organization_type, organization_name,
           revenue_year1, revenue_year2, revenue_year3, break_even_timeline, use_of_funds, reporting_frequency,
-          structure_type
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55)
+          structure_type, latitude, longitude
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57)
         RETURNING *
       `;
 
@@ -405,7 +405,7 @@ router.post('/',
         financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
         trackRecord, organizationType, organizationName,
         req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakEvenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
-        req.body.structureType
+        req.body.structureType, latitude || null, longitude || null
       ]);
 
       const listingId = listingResult.rows[0].id;
@@ -495,7 +495,7 @@ router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, r
     financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
     trackRecord, organizationType, organizationName,
     revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-    structureType
+    structureType, latitude, longitude
   } = req.body;
 
   try {

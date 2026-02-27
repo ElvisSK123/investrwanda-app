@@ -20,7 +20,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                         Executive Summary <span className="text-red-500">*</span>
                     </label>
                     <textarea
-                        className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
                         placeholder="A concise overview of your project, target market, and goals..."
                         value={formData.executiveSummary}
                         onChange={(e) => updateFormData({ executiveSummary: e.target.value })}
@@ -32,7 +32,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                         Product/Service Description <span className="text-red-500">*</span>
                     </label>
                     <textarea
-                        className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[100px]"
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[100px]"
                         placeholder="Detailed breakdown of your products or services..."
                         value={formData.productDescription}
                         onChange={(e) => updateFormData({ productDescription: e.target.value })}
@@ -45,7 +45,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                             The Problem <span className="text-red-500">*</span>
                         </label>
                         <textarea
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[150px]"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[150px]"
                             placeholder="What pain point or market gap are you addressing?"
                             value={formData.problem}
                             onChange={(e) => updateFormData({ problem: e.target.value })}
@@ -56,7 +56,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                             The Solution <span className="text-red-500">*</span>
                         </label>
                         <textarea
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[150px]"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[150px]"
                             placeholder="Describe your product/service and how it solves the problem..."
                             value={formData.solution}
                             onChange={(e) => updateFormData({ solution: e.target.value })}
@@ -70,7 +70,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                             Competitive Advantage <span className="text-red-500">*</span>
                         </label>
                         <textarea
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
                             placeholder="What is your 'moat'? (e.g., patents, network effects, location)..."
                             value={formData.competitiveAdvantage}
                             onChange={(e) => updateFormData({ competitiveAdvantage: e.target.value })}
@@ -84,7 +84,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                             Market Opportunity <span className="text-red-500">*</span>
                         </label>
                         <textarea
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
                             placeholder="Market size, target audience, and growth trends..."
                             value={formData.marketOpportunity}
                             onChange={(e) => updateFormData({ marketOpportunity: e.target.value })}
@@ -95,7 +95,7 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                             Expansion Vision <span className="text-red-500">*</span>
                         </label>
                         <textarea
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
                             placeholder="Where will this business be in 5-10 years?"
                             value={formData.expansionVision}
                             onChange={(e) => updateFormData({ expansionVision: e.target.value })}

@@ -16,7 +16,7 @@ interface DataTableProps<T> {
 const DataTable = <T,>({ data, columns, onRowClick }: DataTableProps<T>) => {
     return (
         <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead className="bg-slate-50/50 border-b border-slate-200">
                     <tr>
                         {columns.map((col, idx) => (

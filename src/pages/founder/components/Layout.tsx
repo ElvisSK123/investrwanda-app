@@ -30,15 +30,22 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('invest_rwanda_user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+    const loadUser = () => {
+      const storedUser = localStorage.getItem('invest_rwanda_user');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+      }
+    };
+
+    loadUser();
+    window.addEventListener('user_updated', loadUser);
+    return () => window.removeEventListener('user_updated', loadUser);
   }, []);
 
   const handleLogout = () => {
@@ -114,46 +121,69 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
+  // Close mobile sidebar when tab changes
+  const handleTabChange = (tab: DashboardTab) => {
+    setActiveTab(tab);
+    setIsMobileSidebarOpen(false);
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
+      {/* Mobile Sidebar Backdrop */}
+      {isMobileSidebarOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0">
-        <div className="p-6 flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-200">
-            R
+      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 transform transition-transform duration-300 ease-in-out ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}>
+        <div className="p-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-200">
+              R
+            </div>
+            <div className="flex flex-col">
+              <span className="font-bold text-lg leading-tight tracking-tight text-slate-800">External Portal</span>
+              <span className="text-[10px] font-black text-blue-600 tracking-widest leading-none">Invest Rwanda</span>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-lg leading-tight tracking-tight text-slate-800">External Portal</span>
-            <span className="text-[10px] font-black text-blue-600 tracking-widest leading-none">Invest Rwanda</span>
-          </div>
+          <button
+            onClick={() => setIsMobileSidebarOpen(false)}
+            className="lg:hidden p-2 hover:bg-slate-100 rounded-lg text-slate-400"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
         </div>
 
         <nav className="flex-1 px-4 py-4 space-y-1">
           <SidebarItem
             label="Listings"
             active={activeTab === 'listings'}
-            onClick={() => setActiveTab('listings')}
+            onClick={() => handleTabChange('listings')}
           />
           <SidebarItem
             label="Users"
             active={activeTab === 'users'}
-            onClick={() => setActiveTab('users')}
+            onClick={() => handleTabChange('users')}
           />
           <SidebarItem
             label="Meetings"
             active={activeTab === 'meetings'}
-            onClick={() => setActiveTab('meetings')}
+            onClick={() => handleTabChange('meetings')}
           />
           <SidebarItem
             label="Analytics"
             active={activeTab === 'analytics'}
-            onClick={() => setActiveTab('analytics')}
+            onClick={() => handleTabChange('analytics')}
           />
         </nav>
 
         <div className="p-4 border-t border-slate-100">
           <button
-            onClick={() => setActiveTab('create')}
+            onClick={() => handleTabChange('create')}
             className={`w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${activeTab === 'create'
               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-200'
               : 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-100'
@@ -168,12 +198,23 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0 z-20">
-          <div className="relative w-96">
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 lg:px-8 shrink-0 z-20">
+          {/* Mobile hamburger */}
+          <button
+            onClick={() => setIsMobileSidebarOpen(true)}
+            className="lg:hidden p-2 -ml-1 hover:bg-slate-100 rounded-lg text-slate-600 mr-3"
+            aria-label="Open menu"
+          >
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <div className="relative flex-1 max-w-sm lg:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
               type="text"
-              placeholder="Search listings, investors, updates..."
+              placeholder="Search listings, investors..."
               className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
@@ -349,7 +390,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
               )}
             </div>
 
-            <div className="h-8 w-px bg-slate-200 mx-2"></div>
+            <div className="h-8 w-px bg-slate-200 mx-1 sm:mx-2 hidden sm:block"></div>
 
             {/* Profile Dropdown Container */}
             <div className="relative" ref={profileRef}>
@@ -358,7 +399,13 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
               >
                 <div className="relative">
-                  <img src="https://picsum.photos/seed/ceo/100" className="w-9 h-9 rounded-full border-2 border-slate-200 group-hover:border-blue-300 transition-all" alt="Profile" />
+                  {user?.avatar_url ? (
+                    <img src={user.avatar_url.startsWith('http') ? user.avatar_url : `${API_BASE_URL.replace('/api', '')}${user.avatar_url}`} className="w-9 h-9 rounded-full border-2 border-slate-200 group-hover:border-blue-300 transition-all object-cover" alt="Profile" />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full border-2 border-slate-200 group-hover:border-blue-300 transition-all bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm">
+                      {(user?.full_name || user?.fullName || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></div>
                 </div>
                 <ChevronDown size={16} className={`text-slate-400 group-hover:text-slate-600 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
@@ -371,11 +418,15 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
                   <div className="p-4 bg-slate-50/50 border-b border-slate-100">
                     <p className="text-xs font-bold text-slate-400 tracking-wider mb-1">Account</p>
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-                        <Mail size={18} />
-                      </div>
+                      {user?.avatar_url ? (
+                        <img src={user.avatar_url.startsWith('http') ? user.avatar_url : `${API_BASE_URL.replace('/api', '')}${user.avatar_url}`} className="w-10 h-10 rounded-lg object-cover" alt="Avatar" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                          {(user?.full_name || user?.fullName || 'U').charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-800 truncate">{user?.fullName || 'User'}</p>
+                        <p className="text-sm font-bold text-slate-800 truncate">{user?.full_name || user?.fullName || 'User'}</p>
                         <p className="text-xs text-slate-500 truncate font-medium">{user?.email || 'user@example.com'}</p>
                       </div>
                     </div>
@@ -417,7 +468,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
         </header>
 
         {/* Dynamic Content */}
-        <div className="flex-1 overflow-y-auto scrollbar-hide p-8">
+        <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 lg:p-8">
           {children}
         </div>
       </main>

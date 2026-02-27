@@ -73,31 +73,31 @@ const Marketplace: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Refined Header for Public Marketplace - Unified Background */}
-      <div className="pt-52 pb-16 bg-white px-6">
-        <div className="max-w-5xl mx-auto text-center space-y-6">
+      <div className="pt-28 sm:pt-36 md:pt-52 pb-10 sm:pb-16 bg-white px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto text-center space-y-4 sm:space-y-6">
           <div className="inline-block">
-            <div className="h-1.5 w-16 bg-blue-600 rounded-full mx-auto mb-8"></div>
+            <div className="h-1.5 w-16 bg-blue-600 rounded-full mx-auto mb-6 sm:mb-8"></div>
           </div>
-          <h1 className="text-5xl md:text-8xl font-black text-slate-950 tracking-tighter uppercase leading-[0.85]">
+          <h1 className="text-3xl sm:text-5xl md:text-8xl font-black text-slate-950 tracking-tighter uppercase leading-[0.9] sm:leading-[0.85]">
             Discover Opportunities <br />
             <span className="text-blue-600 italic">in Rwanda</span>
           </h1>
-          <p className="text-slate-500 font-medium text-xl md:text-2xl max-w-2xl mx-auto leading-relaxed pt-4">
+          <p className="text-slate-500 font-medium text-base sm:text-xl md:text-2xl max-w-2xl mx-auto leading-relaxed pt-2 sm:pt-4">
             Explore and invest in startups, projects, and businesses that drive growth.
           </p>
         </div>
       </div>
 
-      <main className="max-w-[1440px] mx-auto py-12 px-8 md:px-24 bg-white">
+      <main className="max-w-[1440px] mx-auto py-8 sm:py-12 px-4 sm:px-8 md:px-24 bg-white">
         {listings.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
             {listings.slice(0, 4).map((listing) => (
               <div
                 key={listing.id}
                 onClick={() => handleSelectListing(listing)}
-                className="group relative bg-white rounded-[1rem] p-1 transition-all duration-300 cursor-pointer"
+                className="group relative bg-white rounded-[1rem] p-1 transition-all duration-300 cursor-pointer max-w-[340px] mx-auto w-full sm:max-w-none"
               >
-                <div className="relative rounded-[1rem] overflow-hidden flex flex-col h-full transition-all duration-300 shadow-sm hover:shadow-xl aspect-[3/4.2]">
+                <div className="relative rounded-[1rem] overflow-hidden flex flex-col h-full transition-all duration-300 shadow-sm hover:shadow-xl aspect-[3/3.5] sm:aspect-[3/4.2]">
                   <img src={listing.image || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=800'} alt={listing.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   {/* Main background overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 via-slate-900/10 to-transparent z-10"></div>

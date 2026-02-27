@@ -188,4 +188,6 @@ export interface User {
     phone?: string;
     bio?: string; // Added bio
     photoUrl?: string;
+    avatar_url?: string;
+    avatar?: string;
 }

@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 
 const TermsAndConditions: React.FC = () => {
     return (
-        <section className="py-24 bg-white">
-            <div className="max-w-4xl mx-auto px-6">
-                <div className="text-center mb-16">
-                    <h1 className="text-4xl md:text-5xl font-black text-slate-950 tracking-tight mb-4">
+        <section className="pt-28 sm:pt-32 md:pt-24 pb-16 sm:pb-24 bg-white">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6">
+                <div className="text-center mb-10 sm:mb-16">
+                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-950 tracking-tight mb-4">
                         Terms and Conditions
                     </h1>
                     <p className="text-slate-500 font-medium">Last Updated: {new Date().toLocaleDateString()}</p>
@@ -15,7 +15,7 @@ const TermsAndConditions: React.FC = () => {
                 <div className="prose prose-slate prose-lg max-w-none space-y-12 text-slate-600">
 
                     <div className="space-y-4">
-                        <p>Welcome to InvestRwanda, a curated investment platform operating in the Republic of Rwanda. These Terms govern your use of the platform, dashboards, and related services (collectively, the “Service”).</p>
+                        <p>Welcome to InvestRwanda, an investment platform operating in the Republic of Rwanda. These Terms govern your use of the platform, dashboards, and related services (collectively, the “Service”).</p>
                         <p>By accessing InvestRwanda, you agree to these Terms. If you do not agree, you must not use the Service.</p>
                     </div>
 

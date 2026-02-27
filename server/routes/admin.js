@@ -64,24 +64,36 @@ router.get('/stats', async (req, res) => {
         const meetingsCurrent = 5; // Mock for now or fetch from meetings table with created_at
         const meetingsPrev = 4;
 
-        // Chart Data (Last 6 Months Investment Count & Volume)
+        // Chart Data (Last 6 Months — keys match frontend: views, saves, deals)
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const growthChart = [];
+
+        // Fetch saves and listing_views for monthly breakdown
+        let savedRows = [];
+        let viewRows = [];
+        try { savedRows = (await pool.query('SELECT created_at FROM saved_listings')).rows; } catch (_) {}
+        try { viewRows = (await pool.query('SELECT created_at FROM listing_views')).rows; } catch (_) {}
+
         for (let i = 5; i >= 0; i--) {
             let d = new Date();
             d.setMonth(d.getMonth() - i);
             const m = d.getMonth();
             const y = d.getFullYear();
 
-            const monthInvestments = investments.filter(inv => {
-                const date = new Date(inv.created_at);
+            const inMonth = (row) => {
+                const date = new Date(row.created_at);
                 return date.getMonth() === m && date.getFullYear() === y;
-            });
+            };
+
+            const monthDeals = investments.filter(inMonth).length;
+            const monthSaves = savedRows.filter(inMonth).length;
+            const monthViews = viewRows.filter(inMonth).length;
 
             growthChart.push({
                 name: months[m],
-                investments: monthInvestments.length,
-                funding: monthInvestments.reduce((sum, inv) => sum + parseFloat(inv.amount || 0), 0) / 1000 // In k
+                views: monthViews,
+                saves: monthSaves,
+                deals: monthDeals
             });
         }
 
@@ -96,26 +108,28 @@ router.get('/stats', async (req, res) => {
             value: Math.round((sectorCounts[key] / listings.length) * 100)
         })).sort((a, b) => b.value - a.value).slice(0, 5);
 
-        // Regional Data (Mock or derived from Province)
-        // Group by province
+        // Regional Data — derived from province groupings with real percentage
         const regionCounts = {};
         listings.forEach(l => {
             const prov = l.province || 'Unknown';
             regionCounts[prov] = (regionCounts[prov] || 0) + 1;
         });
-        const regionalImpact = Object.keys(regionCounts).map(key => ({
-            region: key,
-            value: regionCounts[key] * 1.5 + 'M', // Mock value calculation based on count
-            growth: '+' + (Math.random() * 20).toFixed(1) + '%',
-            color: 'w-' + (Math.min(regionCounts[key] * 20, 100)) + '/5' // Approximate width class
-        })).slice(0, 4);
+        const maxRegionCount = Math.max(...Object.values(regionCounts).map(Number), 1);
+        const regionalImpact = Object.keys(regionCounts)
+            .sort((a, b) => regionCounts[b] - regionCounts[a])
+            .slice(0, 5)
+            .map(key => ({
+                region: key,
+                value: regionCounts[key] + ' listings',
+                growth: listings.length > 0
+                    ? '+' + Math.round((regionCounts[key] / listings.length) * 100) + '%'
+                    : '0%',
+                percentage: Math.round((regionCounts[key] / maxRegionCount) * 100)
+            }));
         // Fallback if empty
         if (regionalImpact.length === 0) {
             regionalImpact.push(
-                { region: 'Kigali City', value: '$2.4B', growth: '+12%', color: 'w-4/5' },
-                { region: 'Northern Province', value: '$0.8B', growth: '+5%', color: 'w-2/5' },
-                { region: 'Eastern Province', value: '$1.2B', growth: '+15%', color: 'w-3/5' },
-                { region: 'Southern Province', value: '$0.5B', growth: '+8%', color: 'w-1/5' }
+                { region: 'No provinces yet', value: '0 listings', growth: '0%', percentage: 0 }
             );
         }
 

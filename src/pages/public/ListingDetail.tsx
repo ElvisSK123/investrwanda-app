@@ -108,10 +108,10 @@ const ListingDetail: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white pt-32 pb-32 px-6 selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-white pt-24 sm:pt-32 pb-16 sm:pb-32 px-4 sm:px-6 selection:bg-blue-600 selection:text-white">
       <div className="max-w-[1440px] mx-auto">
         {/* Navigation & Top Actions */}
-        <div className="flex items-center justify-between mb-12">
+        <div className="flex items-center justify-between mb-8 sm:mb-12">
           <button
             onClick={() => navigate('/marketplace')}
             className="flex items-center space-x-2 text-slate-400 hover:text-slate-900 transition-colors group"
@@ -123,17 +123,17 @@ const ListingDetail: React.FC = () => {
           <div className="flex items-center space-x-4">
             <button
               onClick={() => setIsSaved(!isSaved)}
-              className={`flex items-center space-x-2 px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${isSaved ? 'bg-blue-600 text-white shadow-xl' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+              className={`flex items-center space-x-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${isSaved ? 'bg-blue-600 text-white shadow-xl' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                 }`}
             >
               <svg className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" strokeWidth={2} /></svg>
-              <span>{isSaved ? 'Opportunity Saved' : 'Save Opportunity'}</span>
+              <span className="hidden sm:inline">{isSaved ? 'Opportunity Saved' : 'Save Opportunity'}</span>
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-12 gap-16">
-          <div className="col-span-12 lg:col-span-8 space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
+          <div className="lg:col-span-8 space-y-8 sm:space-y-12">
             {/* Header Content */}
             <div className="space-y-6">
               <div className="flex flex-wrap items-center gap-4">
@@ -147,7 +147,7 @@ const ListingDetail: React.FC = () => {
                   <span className="text-blue-600">{listing.location.sector}</span>
                 </div>
               </div>
-              <h1 className="text-4xl md:text-7xl font-black text-slate-950 tracking-tighter leading-[1.1]">{listing.title}</h1>
+              <h1 className="text-2xl sm:text-4xl md:text-7xl font-black text-slate-950 tracking-tighter leading-[1.1]">{listing.title}</h1>
 
               {/* Summary Stats Row */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-8 border-y border-slate-100">
@@ -171,7 +171,7 @@ const ListingDetail: React.FC = () => {
             </div>
 
             {/* Gallery / Slideshow */}
-            <div className="relative aspect-video rounded-[3.5rem] overflow-hidden border border-slate-100 shadow-2xl bg-slate-50 group">
+            <div className="relative aspect-video rounded-2xl sm:rounded-[3.5rem] overflow-hidden border border-slate-100 shadow-2xl bg-slate-50 group">
               <div className="w-full h-full relative">
                 {gallery[activeMediaIdx].type === 'image' ? (
                   <img
@@ -208,8 +208,8 @@ const ListingDetail: React.FC = () => {
             </div>
 
             {/* Content Tabs */}
-            <div className="space-y-10">
-              <div className="flex items-center space-x-10 border-b border-slate-100 overflow-x-auto custom-scrollbar whitespace-nowrap">
+            <div className="space-y-6 sm:space-y-10">
+              <div className="flex items-center space-x-4 sm:space-x-10 border-b border-slate-100 overflow-x-auto custom-scrollbar whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0">
                 {[
                   { id: 'pitch', label: 'Executive Pitch' },
                   { id: 'market', label: 'Market & Sector' },
@@ -422,20 +422,20 @@ const ListingDetail: React.FC = () => {
           </div>
 
           {/* Sidebar Financials & Actions */}
-          <div className="col-span-12 lg:col-span-4">
-            <div className="sticky top-32 space-y-10">
+          <div className="lg:col-span-4">
+            <div className="sticky top-24 sm:top-32 space-y-6 sm:space-y-10">
               {/* Primary Deal Box */}
-              <div className="bg-white border border-slate-100 rounded-[4rem] p-12 shadow-3xl relative overflow-hidden border-t-8 border-t-blue-600">
-                <div className="relative z-10 space-y-10">
+              <div className="bg-white border border-slate-100 rounded-2xl sm:rounded-[3rem] lg:rounded-[4rem] p-6 sm:p-8 lg:p-12 shadow-3xl relative overflow-hidden border-t-8 border-t-blue-600">
+                <div className="relative z-10 space-y-6 sm:space-y-10">
                   <div className="space-y-2">
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">Required Injection</p>
-                    <p className="text-7xl font-black text-slate-950 tracking-tighter">{listing.asking}</p>
+                    <p className="text-4xl sm:text-5xl lg:text-7xl font-black text-slate-950 tracking-tighter">{listing.asking}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-10">
+                  <div className="grid grid-cols-2 gap-6 sm:gap-10">
                     <div>
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-3">Est. ROI</p>
-                      <p className="text-3xl font-black text-green-600">{listing.roi}</p>
+                      <p className="text-2xl sm:text-3xl font-black text-green-600">{listing.roi}</p>
                     </div>
                     <div>
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-3">Status</p>
@@ -443,15 +443,15 @@ const ListingDetail: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-8 space-y-4">
-                    <button className="w-full py-6 bg-blue-600 text-white font-black rounded-[2rem] hover:bg-blue-700 shadow-[0_25px_50px_-12px_rgba(37,99,235,0.4)] transition-all active:scale-95 text-lg">
+                  <div className="pt-6 sm:pt-8 space-y-3 sm:space-y-4">
+                    <button className="w-full py-4 sm:py-6 bg-blue-600 text-white font-black rounded-2xl sm:rounded-[2rem] hover:bg-blue-700 shadow-[0_25px_50px_-12px_rgba(37,99,235,0.4)] transition-all active:scale-95 text-base sm:text-lg">
                       Express Interest
                     </button>
-                    <button className="w-full py-5 bg-slate-950 text-white font-black rounded-[2rem] hover:bg-blue-600 transition-all shadow-xl text-sm flex items-center justify-center space-x-3">
+                    <button className="w-full py-4 sm:py-5 bg-slate-950 text-white font-black rounded-2xl sm:rounded-[2rem] hover:bg-blue-600 transition-all shadow-xl text-sm flex items-center justify-center space-x-3">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeWidth={2} /></svg>
                       <span>Request Deal Room</span>
                     </button>
-                    <button className="w-full py-5 bg-slate-50 border border-slate-100 text-slate-900 font-black rounded-[2rem] hover:bg-slate-100 transition-all text-sm">
+                    <button className="w-full py-4 sm:py-5 bg-slate-50 border border-slate-100 text-slate-900 font-black rounded-2xl sm:rounded-[2rem] hover:bg-slate-100 transition-all text-sm">
                       Book Strategy Call
                     </button>
                   </div>
@@ -459,7 +459,7 @@ const ListingDetail: React.FC = () => {
               </div>
 
               {/* Founder Preview Card */}
-              <div className="bg-slate-950 rounded-[3.5rem] p-12 text-white shadow-3xl space-y-8 relative overflow-hidden group/founder">
+              <div className="bg-slate-950 rounded-2xl sm:rounded-[3.5rem] p-6 sm:p-8 lg:p-12 text-white shadow-3xl space-y-6 sm:space-y-8 relative overflow-hidden group/founder">
                 <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-br from-blue-600/20 to-transparent pointer-events-none"></div>
                 <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] relative z-10">Opportunity Principal</h5>
                 <div className="flex items-center space-x-6 relative z-10">
@@ -477,7 +477,7 @@ const ListingDetail: React.FC = () => {
               </div>
 
               {/* Regional Meta */}
-              <div className="bg-slate-50 rounded-[3rem] p-8 border border-slate-100 flex items-center justify-between">
+              <div className="bg-slate-50 rounded-2xl sm:rounded-[3rem] p-5 sm:p-8 border border-slate-100 flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                   <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" strokeWidth={2} /></svg>
                   <span className="text-[10px] font-black text-slate-950 uppercase tracking-widest">{listing.location.district}, {listing.location.province}</span>

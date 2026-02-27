@@ -170,15 +170,15 @@ const UsersView: React.FC = () => {
                 </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-xl border-gov overflow-hidden">
-                <div className="p-8 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 blue-gradient-soft">
-                    <div className="flex gap-4">
-                        <div className="relative w-full sm:w-auto">
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl border-gov overflow-hidden">
+                <div className="p-4 sm:p-8 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 blue-gradient-soft">
+                    <div className="flex gap-4 w-full sm:w-auto">
+                        <div className="relative flex-1 sm:flex-none">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                             <input
                                 type="text"
                                 placeholder="Search by name or email..."
-                                className="pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-100 transition-all min-w-[320px] shadow-sm"
+                                className="pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-100 transition-all w-full sm:min-w-[320px] shadow-sm"
                             />
                         </div>
                         <button className="p-3 bg-white border border-slate-200 text-slate-400 rounded-2xl hover:text-blue-600 transition-all shadow-sm">

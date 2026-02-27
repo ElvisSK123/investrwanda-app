@@ -2,10 +2,10 @@ import React from 'react';
 
 const PrivacyPolicy: React.FC = () => {
     return (
-        <section className="py-24 bg-white">
-            <div className="max-w-4xl mx-auto px-6">
-                <div className="text-center mb-16">
-                    <h1 className="text-4xl md:text-5xl font-black text-slate-950 tracking-tight mb-4">
+        <section className="pt-28 sm:pt-32 md:pt-24 pb-16 sm:pb-24 bg-white">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6">
+                <div className="text-center mb-10 sm:mb-16">
+                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-950 tracking-tight mb-4">
                         Privacy Policy
                     </h1>
                     <p className="text-slate-500 font-medium">Last Updated: {new Date().toLocaleDateString()}</p>

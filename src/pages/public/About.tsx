@@ -12,23 +12,23 @@ const About: React.FC = () => {
   return (
     <div className="min-h-screen bg-white selection:bg-blue-600 selection:text-white">
       {/* Hero Section */}
-      <section className="pt-48 pb-20 px-6 relative overflow-hidden">
+      <section className="pt-28 sm:pt-36 md:pt-48 pb-12 sm:pb-20 px-4 sm:px-6 relative overflow-hidden">
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className="max-w-4xl space-y-12 animate-in fade-in slide-in-from-left-8 duration-1000">
+          <div className="max-w-4xl space-y-8 sm:space-y-12 animate-in fade-in slide-in-from-left-8 duration-1000">
 
-            <div className="space-y-8 text-left">
+            <div className="space-y-6 sm:space-y-8 text-left">
               <div className="inline-block">
                 <h5 className="font-black text-blue-600 text-[10px] uppercase tracking-[0.4em] mb-4">About Us</h5>
                 <div className="h-1 w-12 bg-blue-600 rounded-full"></div>
               </div>
 
-              <h1 className="text-4xl md:text-6xl font-black text-slate-950 leading-tight tracking-tighter">
+              <h1 className="text-3xl sm:text-4xl md:text-6xl font-black text-slate-950 leading-tight tracking-tighter">
                 InvestRwanda: Connecting Capital with <br className="hidden md:block" />
                 <span className="text-blue-600 italic">Rwanda’s Brightest Opportunities</span>
               </h1>
 
               <div className="space-y-6 max-w-3xl">
-                <p className="text-xl text-slate-600 font-medium leading-relaxed">
+                <p className="text-base sm:text-xl text-slate-600 font-medium leading-relaxed">
                   InvestRwanda is a platform built to connect investors with Rwanda’s most promising and high-quality investment opportunities, providing structured, transparent, and professionally projects and deals. InvestRwanda simplifies the investment process while ensuring trust, transparency, and meaningful impact.
                 </p>
               </div>
@@ -39,7 +39,7 @@ const About: React.FC = () => {
       </section>
 
       {/* Mission Section */}
-      <section className="py-20 px-6 bg-slate-50/30 border-y border-slate-100">
+      <section className="py-12 sm:py-20 px-4 sm:px-6 bg-slate-50/30 border-y border-slate-100">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-4xl text-left space-y-8">
             <h2 className="text-3xl md:text-4xl font-black text-slate-950 tracking-tight ">Mission</h2>
@@ -55,7 +55,7 @@ const About: React.FC = () => {
 
 
       {/* Vision Section */}
-      <section className="py-20 px-6 bg-slate-50/30 border-y border-slate-100">
+      <section className="py-12 sm:py-20 px-4 sm:px-6 bg-slate-50/30 border-y border-slate-100">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-4xl text-left space-y-8">
             <h2 className="text-2xl md:text-3xl font-black text-slate-950 tracking-tight ">Vision</h2>
@@ -67,14 +67,14 @@ const About: React.FC = () => {
       </section>
 
       {/* Meet Our Team Section */}
-      <section className="py-32 px-6 bg-white relative overflow-hidden">
+      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 bg-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto relative z-10">
-          <div className="mb-20 text-left">
-            <h2 className="text-5xl font-black text-slate-950 tracking-tight">Meet Our Team</h2>
+          <div className="mb-10 sm:mb-20 text-left">
+            <h2 className="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight">Meet Our Team</h2>
           </div>
 
           {/* Grid Layout for Team */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-16 items-start">
             {teamMembers.map((member, idx) => (
               <div key={idx} className="flex flex-col space-y-4 group animate-in fade-in slide-in-from-bottom-8 duration-700">
                 {/* Framed Photo */}

@@ -233,13 +233,13 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
         <StatCard icon={<Eye className="text-blue-500" size={20} />} label="Total Views" value={stats.views.toLocaleString()} trend={stats.viewsTrend} />
         <StatCard icon={<Bookmark className="text-purple-500" size={20} />} label="Total Saves" value={stats.saves.toLocaleString()} trend={stats.savesTrend} />
         <StatCard icon={<TrendingUp className="text-green-600" size={20} />} label="Total Deals" value={stats.deals.toLocaleString()} trend={stats.dealsTrend} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
         {/* Listings Table */}
         <div className={`${selectedListing ? 'xl:col-span-2' : 'xl:col-span-3'} bg-white rounded-2xl border border-slate-200 overflow-visible shadow-sm transition-all duration-300`}>
           {loading ? (
@@ -248,7 +248,8 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
               Loading listings...
             </div>
           ) : (
-            <table className="w-full text-left">
+            <div className="overflow-x-auto">
+            <table className="w-full text-left min-w-[640px]">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="px-6 py-4 text-xs font-semibold text-slate-500 tracking-wider">Listing Title</th>
@@ -361,6 +362,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate }) => {
                 )}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 

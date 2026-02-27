@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { User, X, Camera, Mail, Phone, MapPin, FileText, ArrowLeft } from 'lucide-react';
 import { API_BASE_URL } from '../../../services/api';
@@ -22,7 +22,8 @@ const ProfileView: React.FC = () => {
         bio: ''
     });
     const [saving, setSaving] = useState(false);
-
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [uploadingAvatar, setUploadingAvatar] = useState(false);
     useEffect(() => {
         // 1. Initial load from cache
         const storedUser = localStorage.getItem('invest_rwanda_user');
@@ -97,12 +98,61 @@ const ProfileView: React.FC = () => {
                 const updatedUser = await response.json();
                 setUser(updatedUser);
                 localStorage.setItem('invest_rwanda_user', JSON.stringify(updatedUser));
+                window.dispatchEvent(new Event('user_updated'));
                 setIsEditing(false);
             }
         } catch (error) {
             console.error('Failed to update profile:', error);
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const data = new FormData();
+        data.append('images', file); // Backend multer expects "images" array
+
+        try {
+            setUploadingAvatar(true);
+            const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
+            const response = await fetch(`${API_BASE_URL.replace('/api', '')}/api/upload/images`, {
+                method: 'POST',
+                body: data,
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const result = await response.json();
+            if (result.success && result.files && result.files.length > 0) {
+                const uploadedUrl = result.files[0].url;
+
+                // Update profile with new avatar
+                const updateRes = await fetch(`${API_BASE_URL}/auth/me`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ avatar_url: uploadedUrl })
+                });
+
+                if (updateRes.ok) {
+                    const updatedUser = await updateRes.json();
+                    setUser(updatedUser);
+                    localStorage.setItem('invest_rwanda_user', JSON.stringify(updatedUser));
+                    window.dispatchEvent(new Event('user_updated'));
+                }
+            } else {
+                alert('Failed to upload image: ' + (result.message || 'Unknown error'));
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Error uploading image.');
+        } finally {
+            setUploadingAvatar(false);
         }
     };
 
@@ -132,13 +182,29 @@ const ProfileView: React.FC = () => {
 
             <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-8 md:p-10 flex flex-col md:flex-row items-center gap-8 border-b border-slate-100 bg-slate-50/50">
-                    <div className="relative group">
-                        <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center text-blue-600 text-4xl font-extrabold shadow-lg border-4 border-white">
-                            {(user.full_name || user.fullName || 'F').charAt(0)}
+                    <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                        {user.avatar_url || user.avatar ? (
+                            <img
+                                src={(user.avatar_url || user.avatar).startsWith('http') ? (user.avatar_url || user.avatar) : `${API_BASE_URL.replace('/api', '')}${(user.avatar_url || user.avatar).startsWith('/') ? '' : '/'}${(user.avatar_url || user.avatar)}`}
+                                className="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover"
+                                alt="Profile Avatar"
+                            />
+                        ) : (
+                            <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center text-blue-600 text-4xl font-extrabold shadow-lg border-4 border-white">
+                                {(user.full_name || user.fullName || 'F').charAt(0).toUpperCase()}
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center cursor-pointer">
+                            <Camera className="w-8 h-8 text-white mb-1" />
+                            {uploadingAvatar && <span className="text-white text-xs font-bold">Uploading...</span>}
                         </div>
-                        <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
-                            <Camera className="w-8 h-8 text-white" />
-                        </div>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            className="hidden"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                        />
                     </div>
                     <div className="text-center md:text-left flex-1">
                         <h2 className="text-2xl font-extrabold text-slate-900 mb-1">{user.full_name || user.fullName}</h2>

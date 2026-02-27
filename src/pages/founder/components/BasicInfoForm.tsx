@@ -57,7 +57,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                     </label>
                     <input
                         type="text"
-                        className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all font-bold text-lg"
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                         placeholder="e.g. Kigali Tech Hub Expansion"
                         value={formData.title}
                         onChange={(e) => updateFormData({ title: e.target.value })}
@@ -160,7 +160,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                         <div>
                             <label className="block text-xs font-bold text-slate-500 mb-1">Cell</label>
                             <select
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
+                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                                 value={formData.cell}
                                 onChange={handleCellChange}
                                 disabled={!formData.sector}
@@ -176,7 +176,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                         <div>
                             <label className="block text-xs font-bold text-slate-500 mb-1">Village</label>
                             <select
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 outline-none"
+                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                                 value={formData.village}
                                 onChange={(e) => updateFormData({ village: e.target.value })}
                                 disabled={!formData.cell}
@@ -192,7 +192,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                             <label className="block text-xs font-bold text-slate-500 mb-1">Street / Landmark</label>
                             <input
                                 type="text"
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100"
+                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                                 placeholder="Specific street or landmark..."
                                 value={formData.location}
                                 onChange={(e) => updateFormData({ location: e.target.value })}
@@ -207,7 +207,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                         <label className="block text-sm font-bold text-slate-700 mb-2">Total Capital Required (USD $)</label>
                         <input
                             type="text"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 font-mono font-bold"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                             placeholder="e.g. $100,000"
                             value={formData.capitalRequired}
                             onChange={(e) => updateFormData({ capitalRequired: formatCurrency(e.target.value) })}
@@ -217,7 +217,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                         <label className="block text-sm font-bold text-slate-700 mb-2">Expected ROI (%)</label>
                         <input
                             type="text"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 font-mono font-bold"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                             placeholder="e.g. 15"
                             value={formData.expectedRoi}
                             onChange={(e) => updateFormData({ expectedRoi: e.target.value })}
@@ -227,7 +227,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                         <label className="block text-sm font-bold text-slate-700 mb-2">Investment Duration</label>
                         <input
                             type="text"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                             placeholder="e.g. 5 Years"
                             value={formData.investmentDuration}
                             onChange={(e) => updateFormData({ investmentDuration: e.target.value })}
@@ -236,7 +236,7 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                     <div>
                         <label className="block text-sm font-bold text-slate-700 mb-2">Risk Level</label>
                         <select
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
                             value={formData.riskLevel}
                             onChange={(e) => updateFormData({ riskLevel: e.target.value as any })}
                         >

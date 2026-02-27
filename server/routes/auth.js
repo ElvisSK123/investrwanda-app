@@ -689,4 +689,74 @@ router.put('/me', authenticateToken, async (req, res) => {
     }
 });
 
+/**
+ * POST /api/auth/change-password
+ * Change password for authenticated user
+ */
+router.post('/change-password', authenticateToken, async (req, res) => {
+    try {
+        const pool = req.app.get('db');
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({ error: 'Current password and new password are required' });
+        }
+
+        if (newPassword.length < 8) {
+            return res.status(400).json({ error: 'New password must be at least 8 characters' });
+        }
+
+        // Get user's current password hash
+        const userResult = await pool.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+        if (userResult.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const user = userResult.rows[0];
+
+        // If user signed up via OAuth and has no password, allow setting one
+        if (user.password_hash) {
+            const isValid = await bcrypt.compare(currentPassword, user.password_hash);
+            if (!isValid) {
+                return res.status(401).json({ error: 'Current password is incorrect' });
+            }
+        }
+
+        // Hash and save new password
+        const newHash = await bcrypt.hash(newPassword, 10);
+        await pool.query('UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [newHash, req.user.id]);
+
+        res.json({ success: true, message: 'Password updated successfully' });
+    } catch (error) {
+        console.error('Change password error:', error);
+        res.status(500).json({ error: 'Failed to change password' });
+    }
+});
+
+/**
+ * DELETE /api/auth/me
+ * Delete the authenticated user's account
+ */
+router.delete('/me', authenticateToken, async (req, res) => {
+    try {
+        const pool = req.app.get('db');
+        const userId = req.user.id;
+
+        // Delete related records first (cascade where not handled by DB constraints)
+        await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [userId]);
+        await pool.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
+        await pool.query('DELETE FROM saved_listings WHERE user_id = $1', [userId]);
+        await pool.query('DELETE FROM meeting_participants WHERE user_id = $1', [userId]);
+        await pool.query('DELETE FROM conversation_participants WHERE user_id = $1', [userId]);
+
+        // Delete the user (cascading FKs will handle the rest)
+        await pool.query('DELETE FROM users WHERE id = $1', [userId]);
+
+        res.json({ success: true, message: 'Account deleted successfully' });
+    } catch (error) {
+        console.error('Delete account error:', error);
+        res.status(500).json({ error: 'Failed to delete account' });
+    }
+});
+
 module.exports = router;

@@ -60,7 +60,7 @@ const FinancialsForm: React.FC<FinancialsFormProps> = ({ formData, updateFormDat
                         Use of Funds <span className="text-red-500">*</span>
                     </label>
                     <textarea
-                        className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[100px]"
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[100px]"
                         placeholder="List how the investment will be allocated (e.g., 40% Equipment, 30% Marketing, 30% Personnel)..."
                         value={formData.useOfFunds}
                         onChange={(e) => updateFormData({ useOfFunds: e.target.value })}

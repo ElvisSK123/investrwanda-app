@@ -64,22 +64,22 @@ const WhyInvest: React.FC = () => {
   ];
 
   return (
-    <section id="why-invest" className="py-32 relative bg-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-20">
-          <h2 className="text-5xl md:text-7xl font-black text-slate-950 tracking-tighter leading-none mb-6">
+    <section id="why-invest" className="py-16 sm:py-24 md:py-32 relative bg-white overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12 sm:mb-20">
+          <h2 className="text-3xl sm:text-5xl md:text-7xl font-black text-slate-950 tracking-tighter leading-none mb-4 sm:mb-6">
             Why Invest in <span className="text-blue-600 italic">Rwanda?</span>
           </h2>
-          <p className="text-xl text-slate-500 max-w-2xl mx-auto font-medium">
+          <p className="text-base sm:text-xl text-slate-500 max-w-2xl mx-auto font-medium">
             Discover a landscape of stability, innovation, and exponential growth in the heart of Africa.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {cards.map((card, idx) => (
             <div
               key={idx}
-              className="group relative bg-white border border-slate-100 p-8 rounded-[3rem] hover:shadow-2xl hover:-translate-y-2 transition-all duration-700 flex flex-col h-full min-h-[380px]"
+              className="group relative bg-white border border-slate-100 p-6 sm:p-8 rounded-2xl sm:rounded-[3rem] hover:shadow-2xl hover:-translate-y-2 transition-all duration-700 flex flex-col h-full min-h-0 sm:min-h-[380px]"
             >
               <div className="flex-1">
                 <h3 className="text-xl font-black text-slate-950 mb-4 tracking-tight leading-tight group-hover:text-blue-600 transition-colors">
