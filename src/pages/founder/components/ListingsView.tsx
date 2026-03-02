@@ -371,7 +371,7 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
 
             <div className="space-y-4">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-2 uppercase">Status</p>
+                <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-2">Status</p>
                 <div className="grid grid-cols-1 gap-2">
                   {STATUS_OPTIONS.map(opt => (
                     <button
@@ -432,23 +432,23 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
 
                 <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-left space-y-3">
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Investor Name</span>
+                    <span className="text-xs font-bold text-slate-400 tracking-widest">Investor Name</span>
                     <span className="text-sm font-semibold text-slate-800">{dealConfirmedData.investor_name}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Contact Email</span>
+                    <span className="text-xs font-bold text-slate-400 tracking-widest">Contact Email</span>
                     <span className="text-sm text-slate-600">{dealConfirmedData.investor_email}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-3 border-t border-slate-200">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Type</span>
+                    <span className="text-xs font-bold text-slate-400 tracking-widest">Type</span>
                     <span className="text-sm font-semibold text-slate-800">{dealConfirmedData.deal_type || dealConfirmedData.payment_method || 'Equity'}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date</span>
+                    <span className="text-xs font-bold text-slate-400 tracking-widest">Date</span>
                     <span className="text-sm font-semibold text-slate-800">{new Date(dealConfirmedData.confirmed_at || dealConfirmedData.created_at).toLocaleDateString()}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-3 border-t border-slate-200">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Investment</span>
+                    <span className="text-xs font-bold text-slate-400 tracking-widest">Investment</span>
                     <span className="text-lg font-black text-emerald-600">{formatCurrency(dealConfirmedData.amount)}</span>
                   </div>
                 </div>
