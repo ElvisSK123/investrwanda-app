@@ -41,7 +41,10 @@ const io = initializeWebSocket(server, pool);
 const allowedOrigins = [
     'http://localhost:20003',
     'http://localhost:30020',
-    'https://investrwanda-app-eight.vercel.app'
+    'https://investrwanda-app-eight.vercel.app',
+    'https://investrwanda.vercel.app',
+    'https://investrwanda.today',
+    'https://www.investrwanda.today'
 ];
 
 if (process.env.ALLOWED_ORIGINS) {

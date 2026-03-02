@@ -142,8 +142,8 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row items-center justify-center pt-10 border-t border-slate-100 space-y-4 md:space-y-0 text-[9px] text-slate-400 font-black tracking-[0.2em]">
-          <p>© 2025 InvestRwanda Marketplace. All rights reserved.</p>
+        <div className="flex flex-col md:flex-row items-center justify-center pt-10 border-t border-slate-100 space-y-4 md:space-y-0 text-sm text-slate-900 font-bold tracking-tight">
+          <p>© 2026 InvestRwanda Marketplace. All rights reserved.</p>
         </div>
       </div>
     </footer>
