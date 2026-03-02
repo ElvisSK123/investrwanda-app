@@ -440,6 +440,14 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
                     <span className="text-sm text-slate-600">{dealConfirmedData.investor_email}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-3 border-t border-slate-200">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Type</span>
+                    <span className="text-sm font-semibold text-slate-800">{dealConfirmedData.deal_type || dealConfirmedData.payment_method || 'Equity'}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date</span>
+                    <span className="text-sm font-semibold text-slate-800">{new Date(dealConfirmedData.confirmed_at || dealConfirmedData.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-3 border-t border-slate-200">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Investment</span>
                     <span className="text-lg font-black text-emerald-600">{formatCurrency(dealConfirmedData.amount)}</span>
                   </div>
@@ -475,6 +483,24 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
                     className="w-full p-3 border border-slate-200 rounded-xl text-sm"
                     value={dealFormData.amount || ''}
                     onChange={e => setDealFormData({ ...dealFormData, amount: parseFloat(e.target.value) || 0 })}
+                  />
+                  <select
+                    className="w-full p-3 border border-slate-200 rounded-xl text-sm bg-white"
+                    value={dealFormData.deal_type}
+                    onChange={e => setDealFormData({ ...dealFormData, deal_type: e.target.value as any })}
+                  >
+                    <option value="Equity">Equity</option>
+                    <option value="Profit Share">Profit Share</option>
+                    <option value="Asset Purchase">Asset Purchase</option>
+                    <option value="Debt">Debt (Loan)</option>
+                    <option value="Convertible Note">Convertible Note</option>
+                  </select>
+                  <input
+                    type="date"
+                    required
+                    className="w-full p-3 border border-slate-200 rounded-xl text-sm bg-white"
+                    value={dealFormData.confirmed_at}
+                    onChange={e => setDealFormData({ ...dealFormData, confirmed_at: e.target.value })}
                   />
                 </div>
                 <div className="flex gap-3 pt-4">
