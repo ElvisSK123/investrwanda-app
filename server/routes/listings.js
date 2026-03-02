@@ -585,6 +585,24 @@ router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, r
       });
     }
 
+    // Sync images if provided
+    const { images } = req.body;
+    if (images && Array.isArray(images)) {
+      try {
+        await pool.query('DELETE FROM listing_images WHERE listing_id = $1', [id]);
+        for (let i = 0; i < images.length; i++) {
+          await pool.query(
+            'INSERT INTO listing_images (listing_id, image_url, is_primary) VALUES ($1, $2, $3)',
+            [id, images[i].url, i === 0]
+          );
+        }
+      } catch (err) {
+        console.error('Error syncing images during update:', err);
+        // We don't fail the whole request because the main listing was updated, 
+        // but we log it for debugging.
+      }
+    }
+
     res.json({
       success: true,
       message: 'Listing updated successfully',

@@ -26,9 +26,11 @@ interface LayoutProps {
   children: React.ReactNode;
   activeTab: DashboardTab;
   setActiveTab: (tab: DashboardTab) => void;
+  searchTerm?: string;
+  setSearchTerm?: (term: string) => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
+const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, searchTerm, setSearchTerm }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -215,6 +217,8 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) =>
             <input
               type="text"
               placeholder="Search listings, investors..."
+              value={searchTerm || ''}
+              onChange={(e) => setSearchTerm?.(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>

@@ -41,8 +41,9 @@ export const uploadService = {
             });
             console.log('Image upload response:', response.data);
             return response.data;
-        } catch (error) {
-            console.error('Image upload failed:', error);
+        } catch (error: any) {
+            const errorMsg = error.response?.data?.message || error.message;
+            console.error('Image upload failed:', errorMsg, error.response?.data);
             throw error;
         }
     },

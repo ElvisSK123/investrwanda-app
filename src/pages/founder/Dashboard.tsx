@@ -53,6 +53,7 @@ class TabErrorBoundary extends Component<{ children: React.ReactNode; tabKey: st
 const FounderDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<DashboardTab>('listings');
   const [navData, setNavData] = useState<any>(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const handleNavigate = (tab: string, data?: any) => {
     console.log('[Dashboard] navigating to tab:', tab, 'data:', data);
@@ -70,7 +71,7 @@ const FounderDashboard: React.FC = () => {
     console.log('[Dashboard] renderContent, activeTab:', activeTab);
     switch (activeTab) {
       case 'listings':
-        return <ListingsView onNavigate={handleNavigate} />;
+        return <ListingsView onNavigate={handleNavigate} searchTerm={searchTerm} />;
       case 'analytics':
         return <AnalyticsView />;
       case 'create':
@@ -87,16 +88,16 @@ const FounderDashboard: React.FC = () => {
       case 'settings':
         return <SettingsView />;
       case 'users':
-        return <UsersView />;
+        return <UsersView globalSearchTerm={searchTerm} />;
       case 'meetings':
-        return <MeetingsView />;
+        return <MeetingsView searchTerm={searchTerm} />;
       default:
-        return <ListingsView onNavigate={handleNavigate} />;
+        return <ListingsView onNavigate={handleNavigate} searchTerm={searchTerm} />;
     }
   };
 
   return (
-    <Layout activeTab={activeTab} setActiveTab={handleSetActiveTab}>
+    <Layout activeTab={activeTab} setActiveTab={handleSetActiveTab} searchTerm={searchTerm} setSearchTerm={setSearchTerm}>
       <TabErrorBoundary tabKey={activeTab}>
         {renderContent()}
       </TabErrorBoundary>

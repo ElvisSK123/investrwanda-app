@@ -23,9 +23,9 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, onDashboard, onInvestor }) 
 
   return (
     <nav
-      className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-500 ease-in-out ${isScrolled
-        ? 'bg-white/95 backdrop-blur-2xl border-b border-slate-100 py-2.5 shadow-lg shadow-slate-200/20'
-        : 'bg-white/40 backdrop-blur-md border-b border-white/20 py-4'
+      className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-700 ease-in-out ${isScrolled
+        ? 'bg-white/70 backdrop-blur-2xl border-b border-white/20 py-2.5 shadow-[0_8px_32px_0_rgba(31,38,135,0.07)]'
+        : 'bg-white/10 backdrop-blur-md border-b border-white/10 py-4'
         }`}
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex justify-between items-center">

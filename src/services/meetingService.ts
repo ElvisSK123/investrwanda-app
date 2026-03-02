@@ -1,4 +1,3 @@
-
 import apiClient from './api';
 
 export interface Meeting {
@@ -38,6 +37,8 @@ export const meetingService = {
         meeting_type?: string;
         host_id?: string | number;
         guest_id?: string | number;
+        guest_email?: string;
+        guest_name?: string;
         listing_id?: string | number;
         duration_minutes?: number;
         location?: string;

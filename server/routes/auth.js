@@ -746,8 +746,15 @@ router.delete('/me', authenticateToken, async (req, res) => {
         await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1', [userId]);
         await pool.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
         await pool.query('DELETE FROM saved_listings WHERE user_id = $1', [userId]);
-        await pool.query('DELETE FROM meeting_participants WHERE user_id = $1', [userId]);
-        await pool.query('DELETE FROM conversation_participants WHERE user_id = $1', [userId]);
+
+        // Delete communications
+        await pool.query('DELETE FROM messages WHERE sender_id = $1 OR receiver_id = $1', [userId]).catch(() => { });
+        await pool.query('DELETE FROM conversation_participants WHERE user_id = $1', [userId]).catch(() => { });
+        await pool.query('DELETE FROM conversations WHERE user1_id = $1 OR user2_id = $1', [userId]).catch(() => { });
+
+        // Delete meetings
+        await pool.query('DELETE FROM meeting_participants WHERE user_id = $1', [userId]).catch(() => { });
+        await pool.query('DELETE FROM meetings WHERE host_id = $1 OR guest_id = $1', [userId]).catch(() => { });
 
         // Delete the user (cascading FKs will handle the rest)
         await pool.query('DELETE FROM users WHERE id = $1', [userId]);
@@ -755,7 +762,7 @@ router.delete('/me', authenticateToken, async (req, res) => {
         res.json({ success: true, message: 'Account deleted successfully' });
     } catch (error) {
         console.error('Delete account error:', error);
-        res.status(500).json({ error: 'Failed to delete account' });
+        res.status(500).json({ error: 'Failed to delete account: ' + error.message });
     }
 });
 

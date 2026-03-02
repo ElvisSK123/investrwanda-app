@@ -27,7 +27,6 @@ export const FinancialsTab: React.FC<Props> = ({ data }) => {
                 {[
                     { label: 'Investment Structure', value: data.financials.structure || data.structureType || 'N/A' },
                     { label: 'Reporting', value: data.financials.frequency || data.reportingFrequency || 'N/A' },
-                    { label: 'Break-even', value: data.financials.breakeven || data.breakEvenTimeline || 'N/A' }
                 ].map((item, idx) => (
                     <div key={idx} className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
                         <div className="text-xs text-gray-500 mb-1">{item.label}</div>

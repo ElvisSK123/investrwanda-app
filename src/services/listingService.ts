@@ -107,12 +107,7 @@ const normalizeListing = (listing: any): Listing => {
         roi: listing.roi || listing.expected_roi || '',
         status: listing.status || 'Published',
         image: imageUrl,
-        gallery: [
-            ...images.map((img: any) => ({
-                type: 'image' as const,
-                url: getFullImageUrl(img.url || img.image_url)
-            })),
-        ],
+        gallery: images.map((img: any) => getFullImageUrl(img.url || img.image_url)),
         revenue: listing.annual_revenue || listing.annualRevenue || listing.revenue || '',
         description: listing.description || '',
         founder: listing.founder_name || listing.founderName || listing.founder || '',
@@ -121,8 +116,8 @@ const normalizeListing = (listing: any): Listing => {
         riskLevel: listing.risk_level || listing.riskLevel || 'Medium',
         developmentAnalysis: listing.project_analysis || listing.projectAnalysis || listing.developmentAnalysis || '',
         pitchContent: listing.pitch_description || listing.pitchDescription || listing.pitchContent || '',
-        marketInsight: listing.market_opportunity || listing.marketOpportunity || listing.marketInsight || '',
-        problem: listing.problem || '',
+        marketOpportunity: listing.market_opportunity || listing.marketOpportunity || listing.marketInsight || '',
+        problem: listing.problem || listing.problem_solution || '',
         solution: listing.solution || '',
         problemSolution: listing.problem_solution || listing.problemSolution || '',
         valueProposition: listing.value_proposition || listing.valueProposition || '',

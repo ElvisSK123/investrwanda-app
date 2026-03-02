@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import {
     Search,
@@ -14,7 +13,11 @@ import { User } from '../types';
 import { adminService } from '../../../services/adminService';
 import { messageService } from '../../../services/messageService';
 
-const UsersView: React.FC = () => {
+interface UsersViewProps {
+    globalSearchTerm?: string;
+}
+
+const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
@@ -24,7 +27,6 @@ const UsersView: React.FC = () => {
             try {
                 setLoading(true);
                 const response = await adminService.getUsers() as any;
-                // Handle response structure
                 const userList = Array.isArray(response) ? response : (response.users || []);
 
                 const mappedUsers: User[] = userList.map((u: any) => ({
@@ -33,8 +35,8 @@ const UsersView: React.FC = () => {
                     email: u.email,
                     role: (u.role as any) || 'Reviewer',
                     status: u.status || 'Active',
+                    location: u.location || 'N/A',
                     joinedDate: new Date(u.created_at || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-                    lastActive: new Date(u.last_active_at || u.created_at || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
                     badge: u.role === 'admin' ? 'Official' : undefined
                 }));
                 setUsers(mappedUsers);
@@ -52,13 +54,13 @@ const UsersView: React.FC = () => {
         {
             header: 'User Profile',
             accessor: (u: any) => (
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg blue-gradient-vibrant flex items-center justify-center text-[10px] text-white font-bold">
+                <div className="flex items-center gap-1.5">
+                    <div className="w-8 h-8 rounded-lg blue-gradient-vibrant flex items-center justify-center text-[10px] text-white font-bold shrink-0">
                         {u.name.split(' ').map(n => n[0]).join('')}
                     </div>
                     <div>
-                        <p className="font-bold text-slate-800">{u.name}</p>
-                        <p className="text-xs text-slate-400">{u.email}</p>
+                        <p className="font-bold text-slate-800 text-sm leading-tight">{u.name}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">{u.email}</p>
                     </div>
                 </div>
             )
@@ -66,9 +68,11 @@ const UsersView: React.FC = () => {
         {
             header: 'Role',
             accessor: (u: User) => (
-                <span className="text-xs font-semibold text-slate-600 px-2 py-1 bg-slate-100 rounded-md">
-                    {u.role}
-                </span>
+                <div className="flex items-center">
+                    <span className="text-xs font-bold text-slate-600 px-2 py-1 bg-slate-100 rounded">
+                        {u.role}
+                    </span>
+                </div>
             )
         },
         {
@@ -76,22 +80,29 @@ const UsersView: React.FC = () => {
             accessor: (u: User) => (
                 <div className="flex items-center gap-2">
                     <div className={`w-1.5 h-1.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`}></div>
-                    <span className={`text-xs font-semibold ${u.status === 'Active' ? 'text-emerald-600' : 'text-slate-500'}`}>
+                    <span className={`text-xs font-bold ${u.status === 'Active' ? 'text-emerald-600' : 'text-slate-500'}`}>
                         {u.status}
                     </span>
                 </div>
             )
         },
         {
+            header: 'Country',
+            accessor: (u: any) => (
+                <div className="flex items-center gap-1 text-slate-600 font-medium text-sm">
+                    <span>{u.location}</span>
+                </div>
+            )
+        },
+        {
             header: 'Joined Date',
             accessor: (u: User) => (
-                <div className="flex items-center gap-2 text-slate-500">
-                    <Calendar size={12} className="text-slate-400" />
+                <div className="flex items-center gap-1 text-slate-500 text-sm">
+                    <Calendar size={14} className="text-slate-400" />
                     <span>{u.joinedDate}</span>
                 </div>
             )
         },
-        { header: 'Last Activity', accessor: 'lastActive' as keyof User },
         {
             header: 'Actions',
             accessor: (u: User) => (
@@ -107,7 +118,7 @@ const UsersView: React.FC = () => {
                             }
                         }}
                     >
-                        <Key size={14} />
+                        <Key size={16} />
                     </button>
                     <button
                         className="p-2 hover:bg-slate-100 rounded-lg text-slate-400"
@@ -128,7 +139,7 @@ const UsersView: React.FC = () => {
                             }
                         }}
                     >
-                        <Mail size={14} />
+                        <Mail size={16} />
                     </button>
                     <button
                         className="p-2 hover:bg-rose-50 rounded-lg text-rose-400"
@@ -141,7 +152,7 @@ const UsersView: React.FC = () => {
                             }
                         }}
                     >
-                        <UserX size={14} />
+                        <UserX size={16} />
                     </button>
                     <button
                         className="p-2 hover:bg-red-50 rounded-lg text-red-500"
@@ -153,7 +164,7 @@ const UsersView: React.FC = () => {
                             }
                         }}
                     >
-                        <MoreHorizontal size={14} className="rotate-90" />
+                        <MoreHorizontal size={16} className="rotate-90" />
                     </button>
                 </div>
             ),
@@ -171,21 +182,23 @@ const UsersView: React.FC = () => {
             </div>
 
             <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl border-gov overflow-hidden">
-                <div className="p-4 sm:p-8 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 blue-gradient-soft">
-                    <div className="flex gap-4 w-full sm:w-auto">
+                <div className="p-3 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 blue-gradient-soft">
+                    <div className="flex gap-2 w-full sm:w-auto">
                         <div className="relative flex-1 sm:flex-none">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                             <input
                                 type="text"
                                 placeholder="Search by name or email..."
-                                className="pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs font-bold outline-none focus:ring-4 focus:ring-blue-100 transition-all w-full sm:min-w-[320px] shadow-sm"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-blue-100 transition-all w-full sm:min-w-[320px] shadow-sm"
                             />
                         </div>
                         <button className="p-3 bg-white border border-slate-200 text-slate-400 rounded-2xl hover:text-blue-600 transition-all shadow-sm">
                             <Filter size={18} />
                         </button>
                     </div>
-                    <div className="flex gap-8 text-xs font-bold">
+                    <div className="flex gap-8 text-xs font-bold mr-4">
                         <div className="text-center">
                             <p className="text-slate-400 mb-1">Total Users</p>
                             <p className="text-slate-900 text-lg">{users.length.toLocaleString()}</p>
@@ -196,7 +209,16 @@ const UsersView: React.FC = () => {
                         </div>
                     </div>
                 </div>
-                <DataTable data={users} columns={columns} />
+                <DataTable
+                    data={users.filter(u => {
+                        const search = (searchTerm || globalSearchTerm || '').toLowerCase();
+                        if (!search) return true;
+                        return u.name.toLowerCase().includes(search) ||
+                            u.email.toLowerCase().includes(search) ||
+                            (u.location && u.location.toLowerCase().includes(search));
+                    })}
+                    columns={columns}
+                />
             </div>
         </div>
     );

@@ -1,7 +1,7 @@
-
 import React from 'react';
 import { Opportunity } from '../../types';
 import { Accordion } from './Accordion';
+import { formatCurrency } from '../../../../utils/formatCurrency';
 
 interface Props {
     data: Opportunity;
@@ -32,11 +32,15 @@ export const OverviewTab: React.FC<Props> = ({ data }) => {
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
                     <div className="flex justify-between items-center">
                         <span className="text-gray-500 text-sm">Total Capital Required</span>
-                        <span className="font-medium text-blue-600">{data.totalCapitalRequired || data.fundingNeeded}</span>
+                        <span className="font-medium text-blue-600">{formatCurrency(data.totalCapitalRequired || data.fundingNeeded)}</span>
                     </div>
                     <div className="flex justify-between items-center">
                         <span className="text-gray-500 text-sm">Expected ROI</span>
-                        <span className="font-medium text-blue-600">{data.expectedROI || data.roi}</span>
+                        <span className="font-medium text-blue-600">
+                            {String(data.expectedROI || data.roi).includes('%')
+                                ? (data.expectedROI || data.roi)
+                                : `${data.expectedROI || data.roi}%`}
+                        </span>
                     </div>
                 </div>
             </div>

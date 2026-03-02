@@ -16,6 +16,7 @@ const getFullUrl = (req, path) => {
 router.post('/images', (req, res) => {
     uploadImages(req, res, (err) => {
         if (err) {
+            console.error('SERVER UPLOAD ERROR:', err);
             return res.status(400).json({
                 success: false,
                 message: err.message

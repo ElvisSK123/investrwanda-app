@@ -123,8 +123,8 @@ export interface User {
   email: string;
   role: 'Admin' | 'Reviewer' | 'Compliance Officer' | 'Founder' | 'Investor'; // Updated role types
   status: 'Active' | 'Inactive' | 'Suspended';
-  lastActive: string;
   joinedDate: string;
+  location?: string;
   badge?: string;
 }
 

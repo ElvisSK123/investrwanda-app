@@ -4,9 +4,8 @@ import { UserRole, User } from '../../types';
 import LoginView from './components/LoginView';
 import SignupView from './components/SignupView';
 import ForgotPasswordView from './components/ForgotPasswordView';
-import OTPVerificationView from './components/OTPVerificationView';
 
-type AuthMode = 'LOGIN' | 'SIGNUP' | 'FORGOT_PASSWORD' | 'VERIFY_OTP';
+type AuthMode = 'LOGIN' | 'SIGNUP' | 'FORGOT_PASSWORD';
 
 const visitRwandaBackground = new URL('./Visit-Rwanda image.jpg', import.meta.url).href;
 
@@ -28,7 +27,6 @@ const AuthPage: React.FC = () => {
     const [currentMode, setCurrentMode] = useState<AuthMode>(
         modeParam === 'signup' ? 'SIGNUP' : 'LOGIN'
     );
-    const [pendingUser, setPendingUser] = useState<Partial<User> | null>(null);
 
     // Update mode if URL changes (optional, but good for navigation consistency)
     useEffect(() => {
@@ -64,25 +62,18 @@ const AuthPage: React.FC = () => {
     };
 
     const handleSignupComplete = (userData: Partial<User>) => {
-        // Ensure the role is preserved
-        setPendingUser(userData);
-        setCurrentMode('VERIFY_OTP');
+        // Bypass OTP verification and go straight to success/dashboard
+        const newUser: User = {
+            id: userData.id || Math.random().toString(36).substr(2, 9),
+            fullName: userData.fullName || userData.full_name || '',
+            email: userData.email || '',
+            role: userData.role || initialRole,
+            ...userData
+        } as User;
+
+        handleAuthSuccess(newUser);
     };
 
-    const handleOTPVerified = () => {
-        if (pendingUser) {
-            // pendingUser is now the full user object from the backend (via SignupView)
-            // No need to mock if id exists
-            const newUser: User = {
-                id: pendingUser.id || Math.random().toString(36).substr(2, 9),
-                fullName: pendingUser.fullName || pendingUser.full_name || '',
-                email: pendingUser.email || '',
-                role: pendingUser.role || initialRole,
-                ...pendingUser
-            } as User;
-            handleAuthSuccess(newUser);
-        }
-    };
 
     return (
         <div className="h-screen w-full flex bg-[#0f172a] overflow-hidden">
@@ -137,9 +128,6 @@ const AuthPage: React.FC = () => {
                     )}
                     {currentMode === 'FORGOT_PASSWORD' && (
                         <ForgotPasswordView onBackToLogin={() => setCurrentMode('LOGIN')} />
-                    )}
-                    {currentMode === 'VERIFY_OTP' && (
-                        <OTPVerificationView onVerified={handleOTPVerified} />
                     )}
                 </main>
             </div>

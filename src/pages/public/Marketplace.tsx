@@ -89,9 +89,9 @@ const Marketplace: React.FC = () => {
       </div>
 
       <main className="max-w-[1440px] mx-auto py-8 sm:py-12 px-4 sm:px-8 md:px-24 bg-white">
-        {listings.length > 0 ? (
+        {listings.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-            {listings.slice(0, 4).map((listing) => (
+            {listings.map((listing) => (
               <div
                 key={listing.id}
                 onClick={() => handleSelectListing(listing)}
@@ -105,25 +105,29 @@ const Marketplace: React.FC = () => {
                   <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-15 pointer-events-none"></div>
 
                   <div className="relative z-20 flex flex-col h-full">
-                    {listing.status === 'Deal Closed' && (
-                      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center rounded-[1rem]">
-                        <span className="text-white font-black tracking-[0.2em] uppercase text-sm drop-shadow-md">Deal Closed</span>
-                      </div>
-                    )}
-                    <div className="pt-6 px-6 flex justify-between items-start">
-                      <span className="bg-blue-600/90 backdrop-blur-md text-[9px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-400/30">
+                    <div className="absolute top-0 left-0 pt-4 pl-4 z-40">
+                      <span className="bg-blue-600/90 backdrop-blur-md text-[9.5px] font-extrabold tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-600/50">
                         {listing.category}
                       </span>
                     </div>
 
+                    {listing.status === 'Deal Closed' && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] z-30 flex flex-col items-center justify-center rounded-[1rem]">
+                        <span className="text-white/90 font-black tracking-[0.2em] text-sm drop-shadow-md border border-white/20 px-4 py-2 rounded-full uppercase">Deal Closed</span>
+                      </div>
+                    )}
+
                     <div className="mt-auto p-6 space-y-4">
                       <div>
-                        <div className="text-[10px] font-extrabold text-blue-400 uppercase tracking-[0.2em] mb-1 flex items-center">
-                          <MapPin className="w-3.5 h-3.5 mr-1.5" /> {listing.location?.district || '-'}
-                        </div>
-                        <h3 className="font-extrabold text-[1.1rem] leading-tight tracking-tight text-white line-clamp-1 group-hover:text-blue-200 transition-colors">
+                        <h3 className="font-extrabold text-[1.1rem] leading-tight tracking-tight text-white line-clamp-1 group-hover:text-blue-200 transition-colors mb-1.5">
                           {listing.title}
                         </h3>
+                        <div className="flex items-center text-[10px] font-bold text-slate-300">
+                          <span className="text-blue-400">{listing.category}</span>
+                          <span className="mx-1.5 text-slate-500"></span>
+                          <MapPin className="w-3 h-3 text-slate-400 mr-1" />
+                          <span className="truncate">{listing.location?.district}{listing.location?.province ? `, ${listing.location.province}` : ''}</span>
+                        </div>
                       </div>
 
                       <p className="text-slate-200 text-xs font-medium leading-relaxed line-clamp-2 italic opacity-90">
@@ -132,12 +136,14 @@ const Marketplace: React.FC = () => {
 
                       <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
                         <div>
-                          <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">Target</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1 uppercase">Target</span>
                           <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(listing.asking || 0)}</span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1">ROI</span>
-                          <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{listing.roi ? listing.roi.toString().split(' ')[0] : '-'}</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1 uppercase">ROI</span>
+                          <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">
+                            {listing.roi ? (listing.roi.toString().split(' ')[0].includes('%') ? listing.roi.toString().split(' ')[0] : `${listing.roi.toString().split(' ')[0]}%`) : '-'}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -145,16 +151,6 @@ const Marketplace: React.FC = () => {
                 </div>
               </div>
             ))}
-          </div>
-        ) : (
-          <div className="py-40 text-center bg-slate-50/50 rounded-[4rem] border-2 border-dashed border-slate-100">
-            <div className="w-20 h-20 bg-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
-              <svg className="w-10 h-10 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" strokeWidth={2} />
-              </svg>
-            </div>
-            <h4 className="text-2xl font-black text-slate-950 mb-3 tracking-tighter ">No opportunities found</h4>
-            <p className="text-slate-500 font-medium max-w-xs mx-auto leading-relaxed">Please check back later for new public listings.</p>
           </div>
         )}
 

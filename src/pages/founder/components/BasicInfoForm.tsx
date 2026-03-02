@@ -187,17 +187,6 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                                 ))}
                             </select>
                         </div>
-
-                        <div className="md:col-span-1">
-                            <label className="block text-xs font-bold text-slate-500 mb-1">Street / Landmark</label>
-                            <input
-                                type="text"
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
-                                placeholder="Specific street or landmark..."
-                                value={formData.location}
-                                onChange={(e) => updateFormData({ location: e.target.value })}
-                            />
-                        </div>
                     </div>
                 </div>
 
@@ -221,16 +210,6 @@ const BasicInfoForm: React.FC<BasicInfoFormProps> = ({ formData, updateFormData 
                             placeholder="e.g. 15"
                             value={formData.expectedRoi}
                             onChange={(e) => updateFormData({ expectedRoi: e.target.value })}
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Investment Duration</label>
-                        <input
-                            type="text"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none"
-                            placeholder="e.g. 5 Years"
-                            value={formData.investmentDuration}
-                            onChange={(e) => updateFormData({ investmentDuration: e.target.value })}
                         />
                     </div>
                     <div>

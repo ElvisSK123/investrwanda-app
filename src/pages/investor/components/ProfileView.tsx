@@ -104,14 +104,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({
             });
         });
 
-        // 4. Investments
-        investments.forEach(inv => {
+
+        // 5. System Notifications (including Deal Confirmed)
+        activities.forEach(notif => {
             unified.push({
-                type: 'investment',
-                title: 'Investment Record',
-                message: `You committed to "${inv.listing_title || 'a listing'}" with an amount of ${formatCurrency(inv.amount || 0)}.`,
-                timestamp: new Date(inv.confirmed_at || inv.created_at),
-                icon: 'TrendingUp'
+                type: notif.type || 'system',
+                title: notif.title || 'Notification',
+                message: notif.message,
+                timestamp: new Date(notif.time || notif.created_at || Date.now()),
+                icon: 'Bell'
             });
         });
 
@@ -163,7 +164,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                         <div className="flex-1 w-full">
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-slide-up">
                                 <div>
-                                    <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-6">{user?.full_name || user?.name || 'Guest Investor'}</h1>
+                                    <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-6">{user?.full_name || user?.name }</h1>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
                                         <div className="flex flex-col group">
@@ -222,16 +223,17 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                     <div key={idx} className="relative">
                                         <div className="absolute -left-[41px] top-0 w-6 h-6 rounded-full bg-white border-2 border-blue-100 flex items-center justify-center">
                                             <div className={`w-2 h-2 rounded-full ${item.type === 'welcome' ? 'bg-emerald-500' :
-                                                item.type === 'investment' ? 'bg-blue-600' :
-                                                    item.type === 'save' ? 'bg-amber-500' : 'bg-indigo-500'
+                                                item.type === 'deal_confirmed' ? 'bg-blue-600' :
+                                                    item.type === 'save' ? 'bg-amber-500' :
+                                                        item.type.includes('meeting') ? 'bg-purple-500' : 'bg-indigo-500'
                                                 }`}></div>
                                         </div>
-                                        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                                            <div className="flex justify-between items-start mb-2">
+                                        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow w-fit max-w-full pr-12">
+                                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-6 mb-2">
                                                 <h4 className="font-bold text-slate-800 flex items-center gap-2">
                                                     {item.title}
                                                 </h4>
-                                                <span className="text-xs font-semibold text-slate-400">{item.timestamp.toLocaleDateString()}</span>
+                                                <span className="text-xs font-semibold text-slate-400 whitespace-nowrap">{item.timestamp.toLocaleDateString()}</span>
                                             </div>
                                             <p className="text-sm text-slate-600">{item.message}</p>
                                         </div>
@@ -256,32 +258,32 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                             </div>
 
                             {investments.length > 0 ? (
-                                <div className="grid gap-3">
+                                <div className="flex flex-wrap gap-3">
                                     {investments.map((deal, i) => {
                                         const opp = opportunities.find(o => String(o.id) === String(deal.listing_id));
                                         return (
                                             <div
                                                 key={i}
                                                 onClick={() => opp && onViewOpportunity(opp)}
-                                                className="group bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-6 cursor-pointer"
+                                                className="group bg-white rounded-lg p-3 border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row items-start md:items-center justify-start gap-4 cursor-pointer w-fit max-w-full"
                                             >
-                                                <div className="flex items-center gap-5 w-full md:w-auto">
-                                                    <div className="relative">
-                                                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-600 font-extrabold text-xl shrink-0 group-hover:scale-105 transition-transform overflow-hidden border border-slate-100 shadow-inner text-center leading-[56px]">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="relative shrink-0">
+                                                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-600 font-extrabold text-sm shrink-0 group-hover:scale-105 transition-transform overflow-hidden border border-slate-100 shadow-inner text-center leading-[48px]">
                                                             {opp?.thumbnail ? (
                                                                 <img src={opp.thumbnail} alt={deal.listing_title} className="w-full h-full object-cover" />
                                                             ) : (
-                                                                (deal.listing_title || 'D').charAt(0)
+                                                                (deal.listing_title || '').charAt(0)
                                                             )}
                                                         </div>
 
                                                     </div>
-                                                    <div>
-                                                        <div className="font-extrabold text-slate-900 text-[16px] tracking-tight mb-1 group-hover:text-blue-600 transition-colors">{deal.listing_title || 'Investment Deal'}</div>
-                                                        <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-400">
-                                                            <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {new Date(deal.confirmed_at || deal.created_at).toLocaleDateString()}</span>
-                                                            <span className="w-1 h-1 rounded-full bg-slate-200"></span>
-                                                            <span className="text-blue-500 bg-blue-50 px-2 py-0.5 rounded tracking-wider">{deal.deal_type || deal.payment_method || 'Equity'}</span>
+                                                    <div className="min-w-0 pr-6">
+                                                        <div className="font-extrabold text-slate-900 text-[15px] tracking-tight mb-0.5 group-hover:text-blue-600 transition-colors whitespace-nowrap">{deal.listing_title || ''}</div>
+                                                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                                                            <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {new Date(deal.confirmed_at || deal.created_at).toLocaleDateString()}</span>
+                                                            <span className="w-1 h-1 rounded-full bg-slate-300"></span>
+                                                            <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded tracking-wider">{deal.payment_method }</span>
                                                             {opp && (
                                                                 <>
                                                                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
@@ -291,21 +293,21 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-10 w-full md:w-auto justify-between md:justify-end">
-                                                    <div className="text-right">
-                                                        <div className="text-[17px] font-black text-slate-900 mb-0.5 tracking-tight">{formatCurrency(deal.amount)}</div>
-                                                        <div className="text-[10px] font-black text-slate-400 tracking-widest leading-none">Invested Amount</div>
+                                                <div className="flex items-center gap-6 mt-3 md:mt-0">
+                                                    <div className="text-left shrink-0">
+                                                        <div className="text-[15px] font-black text-slate-900 leading-tight tracking-tight">{formatCurrency(deal.amount)}</div>
+                                                        <div className="text-[10px] font-bold text-slate-400 tracking-widest leading-none">Invested</div>
                                                     </div>
-                                                    <div className="relative w-28 text-center">
-                                                        <div className={`px-4 py-2 rounded-xl text-[10px] font-black tracking-widest border ${deal.status?.toLowerCase() === 'completed' || deal.status?.toLowerCase() === 'approved'
+                                                    <div className="relative shrink-0 text-center">
+                                                        <div className={`px-3 py-1.5 rounded-lg text-[10px] font-black tracking-widest border ${deal.status?.toLowerCase() === 'completed' || deal.status?.toLowerCase() === 'approved'
                                                             ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
                                                             : 'bg-blue-50 text-blue-600 border-blue-100'
                                                             }`}>
                                                             {deal.status || 'Pending'}
                                                         </div>
                                                     </div>
-                                                    <button className="p-2 text-slate-300 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all group-hover:translate-x-1">
-                                                        <ChevronRight className="w-5 h-5" />
+                                                    <button className="p-1.5 text-slate-300 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all group-hover:translate-x-1 shrink-0 ml-auto md:ml-0">
+                                                        <ChevronRight className="w-4 h-4" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -318,10 +320,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                         <History className="w-10 h-10" />
                                     </div>
                                     <h3 className="text-xl font-bold text-slate-900 mb-3">No deals found in your history</h3>
-                                    <p className="text-slate-500 mb-8 max-w-sm mx-auto">Once you start investing in opportunities, your transaction records will appear here.</p>
-                                    <button onClick={onBack} className="px-8 py-3 bg-blue-600 text-white rounded-2xl font-black text-sm hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 active:scale-95">
-                                        Explore Opportunities
-                                    </button>
+                                    <p className="text-slate-500 mb-8 max-w-sm mx-auto">Once you start investing in opportunities, your deals records will appear here.</p>
                                 </div>
                             )}
                         </div>
@@ -366,11 +365,13 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                         <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3">
                                                             <div>
                                                                 <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest block mb-0.5">Target</span>
-                                                                <span className="text-[0.95rem] font-extrabold text-white tracking-tighter">{opt.fundingNeeded}</span>
+                                                                <span className="text-[0.95rem] font-extrabold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
                                                             </div>
                                                             <div className="text-right">
                                                                 <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest block mb-0.5">ROI</span>
-                                                                <span className="text-[0.95rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
+                                                                <span className="text-[0.95rem] font-extrabold text-emerald-400 tracking-tighter">
+                                                                    {opt.roi.split(' ')[0].includes('%') ? opt.roi.split(' ')[0] : `${opt.roi.split(' ')[0]}%`}
+                                                                </span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -406,12 +407,6 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                         Active
                                     </button>
                                     <button
-                                        onClick={() => setActiveMeetingTab('requests')}
-                                        className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${activeMeetingTab === 'requests' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                                    >
-                                        Requests
-                                    </button>
-                                    <button
                                         onClick={() => setActiveMeetingTab('past')}
                                         className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${activeMeetingTab === 'past' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                                     >
@@ -428,58 +423,58 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                         : meetings.filter(m => m.status === 'Completed' || m.status === 'cancelled' || m.status === 'Cancelled');
 
                                 return currentMeetings.length > 0 ? (
-                                    <div className="space-y-4">
+                                    <div className="flex flex-wrap gap-3">
                                         {currentMeetings.map((meeting, i) => (
-                                            <div key={i} className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all">
-                                                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                                                    <div className="flex items-center gap-5">
-                                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${activeMeetingTab === 'past' ? 'bg-slate-50 text-slate-400' : 'bg-blue-50 text-blue-600'}`}>
-                                                            {activeMeetingTab === 'past' ? <History className="w-6 h-6" /> : <Calendar className="w-6 h-6" />}
+                                            <div key={i} className="bg-white rounded-lg p-3 border border-slate-100 shadow-sm hover:shadow-md transition-all w-fit max-w-full">
+                                                <div className="flex flex-col md:flex-row items-start md:items-center justify-start gap-4">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${activeMeetingTab === 'past' ? 'bg-slate-50 text-slate-400' : 'bg-blue-50 text-blue-600'}`}>
+                                                            {activeMeetingTab === 'past' ? <History className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
                                                         </div>
-                                                        <div>
-                                                            <div className="font-extrabold text-slate-900 text-lg tracking-tight mb-0.5">{meeting.listing_title || meeting.title}</div>
-                                                            <div className="flex items-center gap-3 text-xs font-semibold text-slate-500">
+                                                        <div className="min-w-0 pr-6">
+                                                            <div className="font-extrabold text-slate-900 text-[15px] tracking-tight leading-none mb-1.5 whitespace-nowrap">{meeting.listing_title || meeting.title}</div>
+                                                            <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-500 whitespace-nowrap">
                                                                 <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {new Date(meeting.scheduled_at).toLocaleString()}</span>
                                                                 {meeting.location && (
                                                                     <>
-                                                                        <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                                                                        <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {meeting.location === 'Virtual Zoom' ? 'Online' : meeting.location}</span>
+                                                                        <span className="w-0.5 h-0.5 rounded-full bg-slate-300"></span>
+                                                                        <span className="flex items-center gap-1"><MapPin className="w-2.5 h-2.5" /> {meeting.location === 'Virtual Zoom' ? 'Online' : meeting.location}</span>
                                                                     </>
                                                                 )}
                                                             </div>
                                                         </div>
                                                     </div>
 
-                                                    <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-4 md:pt-0">
-                                                        <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${meeting.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
+                                                    <div className="flex items-center gap-4 mt-3 md:mt-0">
+                                                        <div className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 ${meeting.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
                                                             meeting.status === 'cancelled' || meeting.status === 'Cancelled' ? 'bg-red-50 text-red-600 border border-red-100' :
                                                                 'bg-blue-50 text-blue-600 border border-blue-100'
                                                             }`}>
                                                             {meeting.status === 'pending' ? 'Scheduled' : meeting.status}
                                                         </div>
 
-                                                        <div className="flex gap-2">
+                                                        <div className="flex gap-2 shrink-0">
                                                             {meeting.meeting_link && meeting.status !== 'Completed' && (
                                                                 <a
                                                                     href={meeting.meeting_link}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2"
+                                                                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[11px] font-bold hover:bg-blue-700 transition-all shadow-sm shadow-blue-600/20 flex items-center gap-1.5"
                                                                 >
-                                                                    <Video size={14} /> Join Now
+                                                                    <Video size={14} /> Join
                                                                 </a>
                                                             )}
                                                             {activeMeetingTab === 'past' && (
-                                                                <div className="w-[18px]"></div> // Placeholder spacer if needed, or just remove
+                                                                <div className="w-[10px]"></div>
                                                             )}
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 {activeMeetingTab === 'past' && meeting.description && (
-                                                    <div className="mt-4 pt-4 border-t border-slate-50">
-                                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Meeting Outcome / Notes</p>
-                                                        <p className="text-sm text-slate-600 italic bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                                    <div className="mt-3 pt-3 border-t border-slate-50">
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Meeting Notes</p>
+                                                        <p className="text-[12px] text-slate-600 italic bg-slate-50 p-3 rounded-lg border border-slate-100">
                                                             "{meeting.description}"
                                                         </p>
                                                     </div>

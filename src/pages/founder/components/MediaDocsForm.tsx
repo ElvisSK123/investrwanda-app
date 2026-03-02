@@ -68,7 +68,7 @@ const MediaDocsForm: React.FC<MediaDocsFormProps> = ({ formData, updateFormData 
 
                         {/* Cover Image */}
                         <div className="mb-6">
-                            <label className="block text-xs font-bold text-slate-500 mb-2">Cover Photo (High Res)</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-2">Cover Photo</label>
                             <div
                                 onClick={() => coverInputRef.current?.click()}
                                 className="relative aspect-video bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-slate-100 transition-all overflow-hidden group"

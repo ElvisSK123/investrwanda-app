@@ -105,7 +105,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
 
           <div>
-            <h5 className="font-black text-slate-900 text-[10px] uppercase tracking-[0.4em] mb-8">Features</h5>
+            <h5 className="font-extrabold text-slate-900 text-base tracking-tight mb-6">Features</h5>
             <ul className="space-y-4 text-sm text-slate-500">
               <li><button onClick={() => handleLinkClick(AppView.MARKETPLACE)} className="hover:text-blue-600 transition-colors font-bold text-left">Explore Deals</button></li>
               <li><button onClick={() => handleLinkClick(AppView.HOW_IT_WORKS)} className="hover:text-blue-600 transition-colors font-bold text-left">How It Works</button></li>
@@ -114,7 +114,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
 
           <div>
-            <h5 className="font-black text-slate-900 text-[10px] uppercase tracking-[0.4em] mb-8">Platform</h5>
+            <h5 className="font-extrabold text-slate-900 text-base tracking-tight mb-6">Platform</h5>
             <ul className="space-y-4 text-sm text-slate-500">
               <li><button onClick={() => handleLinkClick(AppView.ABOUT)} className="hover:text-blue-600 transition-colors font-bold text-left">About Us</button></li>
               <li><button onClick={() => handleLinkClick(AppView.PRIVACY_POLICY)} className="hover:text-blue-600 transition-colors font-bold text-left">Privacy Policy</button></li>
@@ -124,16 +124,16 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
 
           <div>
-            <h5 className="font-black text-slate-900 text-[10px] uppercase tracking-[0.4em] mb-8">Contact</h5>
+            <h5 className="font-extrabold text-slate-900 text-base tracking-tight mb-6">Contact</h5>
             <div className="space-y-5">
               <div className="flex flex-col space-y-1">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Email</span>
+                <span className="text-[10px] font-black text-slate-400 tracking-widest">Email</span>
                 <a href="mailto:investrwanda@gmail.com" className="text-slate-900 hover:text-blue-600 transition-colors font-bold text-sm truncate block">
                   investrwanda@gmail.com
                 </a>
               </div>
               <div className="flex flex-col space-y-1">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Phone</span>
+                <span className="text-[10px] font-black text-slate-400 tracking-widest">Phone</span>
                 <a href="tel:+250787932359" className="text-slate-900 hover:text-blue-600 transition-colors font-bold text-sm block">
                   +250 787 932 359
                 </a>
@@ -142,7 +142,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row items-center justify-center pt-10 border-t border-slate-100 space-y-4 md:space-y-0 text-[9px] text-slate-400 font-black uppercase tracking-[0.2em]">
+        <div className="flex flex-col md:flex-row items-center justify-center pt-10 border-t border-slate-100 space-y-4 md:space-y-0 text-[9px] text-slate-400 font-black tracking-[0.2em]">
           <p>© 2025 InvestRwanda Marketplace. All rights reserved.</p>
         </div>
       </div>

@@ -1,0 +1,82 @@
+[
+  {
+    "column_name": "id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "title",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "organizer_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "participant_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "listing_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "scheduled_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "duration_minutes",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "meeting_link",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "meeting_type",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "status",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "created_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "host_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "guest_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "location",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "cancellation_reason",
+    "data_type": "text"
+  },
+  {
+    "column_name": "cancelled_by",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "description",
+    "data_type": "text"
+  },
+  {
+    "column_name": "updated_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "meeting_password",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "notes",
+    "data_type": "text"
+  }
+]

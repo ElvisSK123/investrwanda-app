@@ -19,7 +19,7 @@ router.get('/stats', async (req, res) => {
         // Current counts
         const [listingsRes, usersRes, investmentsRes, meetingsRes] = await Promise.all([
             pool.query('SELECT status, asking_price, created_at, category, province FROM listings'),
-            pool.query('SELECT role, created_at FROM users'),
+            pool.query('SELECT role, created_at, location FROM users'),
             pool.query('SELECT amount, created_at FROM investments'),
             pool.query('SELECT id FROM meetings')
         ]);
@@ -71,8 +71,8 @@ router.get('/stats', async (req, res) => {
         // Fetch saves and listing_views for monthly breakdown
         let savedRows = [];
         let viewRows = [];
-        try { savedRows = (await pool.query('SELECT created_at FROM saved_listings')).rows; } catch (_) {}
-        try { viewRows = (await pool.query('SELECT created_at FROM listing_views')).rows; } catch (_) {}
+        try { savedRows = (await pool.query('SELECT created_at FROM saved_listings')).rows; } catch (_) { }
+        try { viewRows = (await pool.query('SELECT created_at FROM listing_views')).rows; } catch (_) { }
 
         for (let i = 5; i >= 0; i--) {
             let d = new Date();
@@ -108,28 +108,29 @@ router.get('/stats', async (req, res) => {
             value: Math.round((sectorCounts[key] / listings.length) * 100)
         })).sort((a, b) => b.value - a.value).slice(0, 5);
 
-        // Regional Data — derived from province groupings with real percentage
+        // Regional Data — derived from user locations
         const regionCounts = {};
-        listings.forEach(l => {
-            const prov = l.province || 'Unknown';
-            regionCounts[prov] = (regionCounts[prov] || 0) + 1;
+        users.forEach(u => {
+            if (u.role === 'investor' || u.role === 'founder') {
+                const loc = u.location || 'Rwanda'; // Default fallback
+                regionCounts[loc] = (regionCounts[loc] || 0) + 1;
+            }
         });
         const maxRegionCount = Math.max(...Object.values(regionCounts).map(Number), 1);
         const regionalImpact = Object.keys(regionCounts)
             .sort((a, b) => regionCounts[b] - regionCounts[a])
-            .slice(0, 5)
             .map(key => ({
                 region: key,
-                value: regionCounts[key] + ' listings',
-                growth: listings.length > 0
-                    ? '+' + Math.round((regionCounts[key] / listings.length) * 100) + '%'
+                value: regionCounts[key] + ' users',
+                growth: users.length > 0
+                    ? Math.round((regionCounts[key] / users.length) * 100) + '% of total'
                     : '0%',
                 percentage: Math.round((regionCounts[key] / maxRegionCount) * 100)
             }));
         // Fallback if empty
         if (regionalImpact.length === 0) {
             regionalImpact.push(
-                { region: 'No provinces yet', value: '0 listings', growth: '0%', percentage: 0 }
+                { region: 'Rwanda', value: '0 users', growth: '0%', percentage: 0 }
             );
         }
 
@@ -166,7 +167,7 @@ router.get('/users', async (req, res) => {
     const { role } = req.query;
     try {
         const pool = req.app.get('db');
-        let query = 'SELECT id, full_name, email, role, status, last_active_at, created_at FROM users WHERE 1=1';
+        let query = 'SELECT id, full_name, email, role, status, last_active_at, created_at, location FROM users WHERE 1=1';
         const params = [];
 
         if (role) {

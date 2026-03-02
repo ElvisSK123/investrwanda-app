@@ -35,7 +35,7 @@
     "App.tsx",
     "index.tsx",
     "vite.config.ts",
-    "types.ts",
+    "vite.config.founder.ts",
     "constants.tsx"
   ],
   "exclude": [

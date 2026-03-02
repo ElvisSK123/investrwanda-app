@@ -32,7 +32,7 @@ router.get('/founder', async (req, res) => {
         } catch (_) { /* inquiries table does not exist — skip */ }
 
         // 2. Monthly chart data (last 6 months) from REAL tables
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const chartData = [];
 
         for (let i = 5; i >= 0; i--) {
@@ -65,7 +65,7 @@ router.get('/founder', async (req, res) => {
                     [founderId, startOfMonth, endOfMonth]
                 );
                 monthSaves = parseInt(sRes.rows[0].cnt) || 0;
-            } catch (_) {}
+            } catch (_) { }
 
             // Monthly deals (investments)
             let monthDeals = 0;
@@ -77,7 +77,7 @@ router.get('/founder', async (req, res) => {
                     [founderId, startOfMonth, endOfMonth]
                 );
                 monthDeals = parseInt(dRes.rows[0].cnt) || 0;
-            } catch (_) {}
+            } catch (_) { }
 
             chartData.push({ name: months[m], views: monthViews, saves: monthSaves, deals: monthDeals });
         }
@@ -96,19 +96,20 @@ router.get('/founder', async (req, res) => {
             });
         }
 
-        // 3. Regional data from founder's listings (real province-based)
+        // 3. Regional data from investors on the platform
         const regionRes = await pool.query(
-            'SELECT province, COUNT(*) as cnt, COALESCE(SUM(views), 0) as total_views FROM listings WHERE founder_id = $1 AND province IS NOT NULL GROUP BY province ORDER BY total_views DESC',
-            [founderId]
+            "SELECT location as country, COUNT(*) as cnt FROM users WHERE role = 'investor' AND location IS NOT NULL GROUP BY location ORDER BY cnt DESC"
         );
-        const maxRegionViews = regionRes.rows.length > 0
-            ? Math.max(...regionRes.rows.map(r => parseInt(r.total_views) || 1))
+        const maxRegionUsers = regionRes.rows.length > 0
+            ? Math.max(...regionRes.rows.map(r => parseInt(r.cnt) || 1))
             : 1;
+        const totalInvestors = regionRes.rows.reduce((sum, r) => sum + parseInt(r.cnt), 0) || 1;
+
         const geoData = regionRes.rows.map(r => ({
-            name: r.province,
-            value: parseInt(r.total_views) || 0,
-            listings: parseInt(r.cnt),
-            percentage: Math.round(((parseInt(r.total_views) || 0) / maxRegionViews) * 100)
+            name: r.country,
+            value: parseInt(r.cnt) || 0,
+            percentage: Math.round(((parseInt(r.cnt) || 0) / maxRegionUsers) * 100),
+            percentageOfTotal: Math.round(((parseInt(r.cnt) || 0) / totalInvestors) * 100)
         }));
 
         // Conversion rate

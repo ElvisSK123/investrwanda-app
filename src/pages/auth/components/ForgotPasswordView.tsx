@@ -48,7 +48,7 @@ const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({ onBackToLogin }
           </div>
           <h2 className="text-2xl font-bold text-white mb-4">Email Sent!</h2>
           <p className="text-blue-200/60 text-sm mb-8">
-            Check your inbox for a link to reset your password. If you don't see it, check your spam folder.
+            Check your email for the link sent to reset your password. If you don't see it, check your spam folder.
           </p>
         </div>
       )}

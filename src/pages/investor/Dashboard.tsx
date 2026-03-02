@@ -208,33 +208,10 @@ const InvestorDashboard: React.FC = () => {
     }
   };
 
-  const handleBookMeeting = async () => {
+  const handleBookMeeting = () => {
     if (!selectedOpportunity) return;
-    try {
-      // Create a tracking record in the backend so the Founder gets a notification
-      // and sees a pending record in their MeetingsView dashboard.
-      // Now using current timestamp as requested to mark the 'click time'
-      const now = new Date();
-      const scheduled_at = now.toISOString();
-
-      await meetingService.createMeeting({
-        title: `Meeting Requested: ${selectedOpportunity.title}`,
-        scheduled_at,
-        listing_id: selectedOpportunity.id,
-        host_id: selectedOpportunity.founderId || undefined,
-        meeting_type: 'video',
-        location: 'Virtual Zoom',
-        status: 'Requested',
-        duration_minutes: 30
-      });
-
-      // Redirects the investor straight to the Google Calendar Appointment Scheduling page
-      window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
-    } catch (error: any) {
-      console.error('Meeting booking tracking error', error);
-      // Still open the calendar link even if tracking fails quietly
-      window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
-    }
+    // Redirects the investor straight to the Google Calendar Appointment Scheduling page
+    window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
   };
 
   useEffect(() => {
@@ -286,8 +263,8 @@ const InvestorDashboard: React.FC = () => {
           },
           fundingNeeded: item?.fundingNeeded || item?.asking || item?.asking_price || 'N/A',
           pitch: item?.pitchContent || item?.pitch_description || item?.description || 'No pitch available.',
-          coverImage: item?.image || item?.cover_image_url || 'https://via.placeholder.com/800',
-          thumbnail: item?.image || item?.thumbnail || item?.cover_image_url || 'https://via.placeholder.com/400',
+          coverImage: item?.image || item?.cover_image_url || item?.coverImageUrl || item?.gallery?.[0]?.url || 'https://via.placeholder.com/800',
+          thumbnail: item?.image || item?.thumbnail || item?.cover_image_url || item?.coverImageUrl || item?.gallery?.[0]?.url || 'https://via.placeholder.com/400',
           fullDescription: item?.description || '',
           problem: item?.problem || '',
           solution: item?.solution || '',
@@ -493,7 +470,10 @@ const InvestorDashboard: React.FC = () => {
       };
 
       const budgetValue = parseBudget(opt.fundingNeeded);
-      const matchesBudget = budgetValue >= filters.minBudget && budgetValue <= filters.maxBudget;
+      // If the budget is "N/A" (0 from parseBudget) and the user hasn't touched the budget sliders (0 to 1B)
+      // then we should include it. Otherwise, strictly evaluate.
+      const isBudgetFilterDefault = filters.minBudget === 0 && filters.maxBudget === 1000000000;
+      const matchesBudget = isBudgetFilterDefault || (budgetValue >= filters.minBudget && budgetValue <= filters.maxBudget);
 
       return matchesSearch && matchesSector && matchesType && matchesLocation && matchesBudget;
     });
@@ -595,8 +575,8 @@ const InvestorDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col antialiased bg-white">
-      {/* Navigation Bar */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4 md:px-12 flex items-center justify-between">
+      {/* Navigation Bar - Glassmorphism Refresh */}
+      <nav className="sticky top-0 z-50 bg-white/70 backdrop-blur-xl border-b border-white/20 px-4 py-3 sm:px-6 sm:py-4 md:px-12 flex items-center justify-between shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
         <div className="flex items-center gap-10">
           <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => { setSelectedOpportunity(null); setActiveView('dashboard'); }}>
             <div className="w-11 h-11 bg-slate-950 rounded-xl flex items-center justify-center shadow-xl group-hover:bg-blue-600 transition-all duration-300 transform group-hover:scale-105">
@@ -984,20 +964,28 @@ const InvestorDashboard: React.FC = () => {
 
                   {/* Right Side Card */}
                   <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl w-full md:w-80 space-y-3 sm:space-y-4 animate-in slide-in-from-right-8 duration-700">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <div className="text-[10px] text-gray-400 font-bold">Total Capital</div>
-                        <div className="text-lg font-bold text-gray-900">{selectedOpportunity.totalCapitalRequired || selectedOpportunity.fundingNeeded}</div>
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-start border-b border-gray-50 pb-3">
+                        <div>
+                          <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Total Capital</div>
+                          <div className="text-xl font-black text-gray-900">{formatCurrency(selectedOpportunity.totalCapitalRequired || selectedOpportunity.fundingNeeded)}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Exp. ROI</div>
+                          <div className="text-xl font-black text-blue-600">
+                            {String(selectedOpportunity.expectedROI || selectedOpportunity.roi).includes('%')
+                              ? (selectedOpportunity.expectedROI || selectedOpportunity.roi)
+                              : `${selectedOpportunity.expectedROI || selectedOpportunity.roi}%`}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="text-[10px] text-gray-400 font-bold">Exp. ROI</div>
-                        <div className="text-lg font-bold text-blue-600">{selectedOpportunity.expectedROI || selectedOpportunity.roi}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-gray-400 font-bold">Risk Level</div>
-                        <div className={`text-lg font-bold ${selectedOpportunity.riskLevel === 'Low' ? 'text-green-600' :
-                          selectedOpportunity.riskLevel === 'High' ? 'text-red-600' : 'text-amber-600'
-                          }`}>{selectedOpportunity.riskLevel}</div>
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Risk Level</div>
+                          <div className={`text-sm font-black ${selectedOpportunity.riskLevel === 'Low' ? 'text-emerald-600' :
+                            selectedOpportunity.riskLevel === 'High' ? 'text-rose-600' : 'text-amber-600'
+                            }`}>{selectedOpportunity.riskLevel}</div>
+                        </div>
                       </div>
                     </div>
                     <div className="pt-4 space-y-3">
@@ -1063,14 +1051,18 @@ const InvestorDashboard: React.FC = () => {
                 ))}
               </main>
 
-              {/* 3. STICKY INVESTOR ACTION BAR (BOTTOM) */}
-              <div className="fixed bottom-6 left-0 right-0 z-50 p-4 pointer-events-none">
-                <div className="container mx-auto max-w-4xl pointer-events-auto">
-                  <div className="bg-white/80 backdrop-blur-xl border border-white/40 rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.1)] flex flex-col md:flex-row items-center justify-between gap-4">
+              {/* 3. INVESTOR ACTION BAR (BOTTOM) */}
+              <div className="container mx-auto px-4 sm:px-6 pb-0 max-w-5xl">
+                <div className="max-w-4xl mx-auto">
+                  <div className="bg-white/80 backdrop-blur-xl border border-gray-200 rounded-3xl p-4 shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
                     <div className="flex items-center space-x-8 px-4">
                       <div>
                         <div className="text-[10px] text-gray-500 font-black tracking-widest">Expected ROI</div>
-                        <div className="text-sm font-bold text-blue-600">{selectedOpportunity.expectedROI || selectedOpportunity.roi}</div>
+                        <div className="text-sm font-bold text-blue-600">
+                          {String(selectedOpportunity.expectedROI || selectedOpportunity.roi).includes('%')
+                            ? (selectedOpportunity.expectedROI || selectedOpportunity.roi)
+                            : `${selectedOpportunity.expectedROI || selectedOpportunity.roi}%`}
+                        </div>
                       </div>
                       <div>
                         <div className="text-[10px] text-gray-500 font-black tracking-widest">Risk</div>
@@ -1530,7 +1522,9 @@ const InvestorDashboard: React.FC = () => {
                                               </div>
                                               <div className="text-right">
                                                 <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">ROI</span>
-                                                <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
+                                                <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">
+                                                  {opt.roi.split(' ')[0].includes('%') ? opt.roi.split(' ')[0] : `${opt.roi.split(' ')[0]}%`}
+                                                </span>
                                               </div>
                                             </div>
                                           </div>
@@ -1609,7 +1603,9 @@ const InvestorDashboard: React.FC = () => {
                                               </div>
                                               <div className="text-right">
                                                 <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">ROI</span>
-                                                <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">{opt.roi.split(' ')[0]}</span>
+                                                <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">
+                                                  {opt.roi.split(' ')[0].includes('%') ? opt.roi.split(' ')[0] : `${opt.roi.split(' ')[0]}%`}
+                                                </span>
                                               </div>
                                             </div>
                                           </div>
@@ -1626,12 +1622,12 @@ const InvestorDashboard: React.FC = () => {
                     })()}
                   </div>
                 ) : (
-                  <div className="py-24 flex flex-col items-center justify-center w-full animate-slide-up bg-white rounded-[2rem] border border-slate-100 shadow-sm mt-8">
+                  <div className="py-40 flex flex-col items-center justify-center w-full animate-slide-up mt-8">
                     <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-8 shadow-inner">
                       <SearchIcon className="w-10 h-10 text-slate-300" />
                     </div>
-                    <h3 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-3">No matching assets found</h3>
-                    <p className="text-slate-500 font-medium">Try adjusting your filters to find what you're looking for.</p>
+                    <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-3">No opportunities found</h3>
+                    <p className="text-slate-500 font-medium">New listings will appear here soon.</p>
                   </div>
                 )}
 

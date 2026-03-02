@@ -139,6 +139,9 @@ router.post('/', authenticateToken, async (req, res) => {
         const {
             listing_id,
             host_id,
+            guest_id: provided_guest_id,
+            guest_email,
+            guest_name,
             title,
             description,
             scheduled_at,
@@ -169,9 +172,27 @@ router.post('/', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Host is required' });
         }
 
-        // Determine if this is an availability slot (founder creating for themselves)
-        const isAvailabilitySlot = String(actualHostId) === String(req.user.id);
-        const guestId = isAvailabilitySlot ? null : req.user.id;
+        // Determine if this is an availability slot (founder creating for themselves without a guest)
+        const isAvailabilitySlot = String(actualHostId) === String(req.user.id) && !provided_guest_id && !guest_email;
+
+        // Resolve guest_id if email is provided
+        let actualGuestId = isAvailabilitySlot ? null : (provided_guest_id || req.user.id);
+
+        // If the founder is creating the meeting for an investor
+        if (String(actualHostId) === String(req.user.id) && guest_email) {
+            const guestResult = await pool.query(
+                `SELECT id FROM users WHERE email = $1 LIMIT 1`,
+                [guest_email]
+            );
+            if (guestResult.rows.length > 0) {
+                actualGuestId = guestResult.rows[0].id;
+            } else {
+                // Return an error if guest not found or handle gracefully
+                // For now, if we cannot find the user, let's just leave actualGuestId as null 
+                // but the schema might allow it. Actually, we should probably require the user to exist
+                return res.status(404).json({ error: 'Investor with this email not found. Please ensure they are registered.' });
+            }
+        }
 
         // Verify scheduled time is in the future
         const scheduledDate = new Date(scheduled_at);
@@ -184,9 +205,9 @@ router.post('/', authenticateToken, async (req, res) => {
                                   scheduled_at, duration_minutes, meeting_type, location, meeting_link, status)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             RETURNING *
-        `, [listing_id || null, actualHostId, guestId, title, description || null,
+        `, [listing_id || null, actualHostId, actualGuestId, title, description || null,
             scheduled_at, duration_minutes, meeting_type, location || null, meeting_link || null,
-        isAvailabilitySlot ? 'confirmed' : 'pending']);
+        isAvailabilitySlot ? 'available' : 'pending']);
 
         const meeting = result.rows[0];
 
@@ -202,16 +223,19 @@ router.post('/', authenticateToken, async (req, res) => {
             await pool.query(`
                 INSERT INTO meeting_participants (meeting_id, user_id, response_status)
                 VALUES ($1, $2, 'pending'), ($1, $3, 'accepted')
-            `, [meeting.id, actualHostId, req.user.id]);
+            `, [meeting.id, actualHostId, actualGuestId]);
         }
 
         // Create notification for host (only for real meeting requests, not availability slots)
         if (!isAvailabilitySlot) {
+            // Assuming req.user is creating it, if actualHostId == req.user.id, notify guest. Else notify host.
+            const userToNotify = (String(actualHostId) === String(req.user.id)) ? actualGuestId : actualHostId;
+
             try {
                 await pool.query(`
                     INSERT INTO notifications (user_id, type, title, message, related_id, related_type)
-                    VALUES ($1, 'meeting_request', 'New Meeting Request', $2, $3, 'meeting')
-                `, [actualHostId, `${req.user.full_name || 'A user'} requested a meeting: ${title}`, meeting.id]);
+                    VALUES ($1, 'meeting_request', 'New Meeting Scheduled', $2, $3, 'meeting')
+                `, [userToNotify, `${req.user.full_name || 'A user'} scheduled a meeting: ${title}`, meeting.id]);
             } catch (notifErr) {
                 console.error('Failed to create meeting notification:', notifErr.message);
             }

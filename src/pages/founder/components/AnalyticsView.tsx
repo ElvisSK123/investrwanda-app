@@ -1,12 +1,6 @@
 
 import React from 'react';
-import {
-  Briefcase,
-  Users,
-  Calendar,
-  Map,
-  TrendingUp
-} from 'lucide-react';
+import { } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -92,29 +86,21 @@ const AnalyticsView: React.FC = () => {
         <StatsCard
           title="Total Investors"
           value={stats.investorsCount?.toLocaleString() || '0'}
-          trend={stats.investorsTrend || 0}
-          icon={<Briefcase size={22} />}
           color="bg-blue-600"
         />
         <StatsCard
           title="Meeting Queue"
           value={stats.meetingsCount?.toLocaleString() || '0'}
-          trend={stats.meetingsTrend || 0}
-          icon={<Calendar size={22} />}
           color="bg-amber-600"
         />
         <StatsCard
           title="Deals Made"
           value={founderAnalytics.summary?.deals?.toLocaleString() || '0'}
-          trend={founderAnalytics.summary?.dealsTrend || 0}
-          icon={<TrendingUp size={22} />}
           color="bg-emerald-600"
         />
         <StatsCard
           title="Listing Views"
           value={founderAnalytics.summary?.views?.toLocaleString() || stats.totalListings?.toLocaleString() || '0'}
-          trend={0}
-          icon={<Map size={22} />}
           color="bg-indigo-600"
         />
       </div>
@@ -245,41 +231,39 @@ const AnalyticsView: React.FC = () => {
 
         <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-xl">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 bg-blue-600 rounded-2xl text-white">
-              <Map size={20} />
-            </div>
+            <div className={`p-1.5 rounded-lg ${stats.investorsCount > 0 ? 'bg-blue-600' : 'bg-slate-200'} w-2 h-8`} />
             <h3 className="text-lg font-black text-slate-900 tracking-tight">Regional Impact</h3>
           </div>
-          <div className="space-y-5">
+          <div className="space-y-5 max-h-[300px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200">
             {/* Prefer founder-specific geoData, fall back to admin regionalImpact */}
             {(founderAnalytics.geoData && founderAnalytics.geoData.length > 0
               ? founderAnalytics.geoData.map((r: any) => (
-                  <div key={r.name}>
-                    <div className="flex justify-between text-xs font-bold mb-2">
-                      <span className="text-slate-800">{r.name}</span>
-                      <span className="text-blue-600">{r.value} views <span className="text-[10px] opacity-60">({r.listings} listings)</span></span>
-                    </div>
-                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${r.percentage || 0}%` }} />
-                    </div>
+                <div key={r.name}>
+                  <div className="flex justify-between text-xs font-bold mb-2">
+                    <span className="text-slate-800">{r.name}</span>
+                    <span className="text-blue-600">{r.value} investors <span className="text-[10px] opacity-60">({r.percentageOfTotal}%)</span></span>
                   </div>
-                ))
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${r.percentage || 0}%` }} />
+                  </div>
+                </div>
+              ))
               : (stats.regionalImpact || []).map((r: any) => (
-                  <div key={r.region}>
-                    <div className="flex justify-between text-xs font-bold mb-2">
-                      <span className="text-slate-800">{r.region}</span>
-                      <span className="text-blue-600">{r.value} <span className="text-[10px] opacity-60">({r.growth})</span></span>
-                    </div>
-                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${r.percentage || 0}%` }} />
-                    </div>
+                <div key={r.region}>
+                  <div className="flex justify-between text-xs font-bold mb-2">
+                    <span className="text-slate-800">{r.region}</span>
+                    <span className="text-blue-600">{r.value} <span className="text-[10px] opacity-60">({r.growth})</span></span>
                   </div>
-                ))
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${r.percentage || 0}%` }} />
+                  </div>
+                </div>
+              ))
             )}
             {(!founderAnalytics.geoData || founderAnalytics.geoData.length === 0) &&
-             (!stats.regionalImpact || stats.regionalImpact.length === 0) && (
-              <p className="text-slate-400 text-sm text-center py-8">No regional data available</p>
-            )}
+              (!stats.regionalImpact || stats.regionalImpact.length === 0) && (
+                <p className="text-slate-400 text-sm text-center py-8">No regional data available</p>
+              )}
           </div>
         </div>
       </div>

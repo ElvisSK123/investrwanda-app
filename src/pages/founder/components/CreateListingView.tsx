@@ -252,6 +252,7 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 ...(coverImageUrl ? { coverImageUrl } : {}),
                 ...(pitchVideoUrl ? { pitchVideoUrl } : {}),
                 ...(businessPlanUrl ? { businessPlanUrl } : {}),
+                ...(galleryUrls.length > 0 ? { images: galleryUrls.map(url => ({ url })) } : {}),
                 ...(businessPlanUrl ? { documents: [{ url: businessPlanUrl, fileName: 'Business Plan', type: 'PDF' }] } : {})
             };
 
