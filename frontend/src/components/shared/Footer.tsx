@@ -51,20 +51,20 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const handleDefaultNavigate = (view: AppView) => {
     window.scrollTo(0, 0);
     switch (view) {
-      case AppView.LANDING: navigate('/home'); break;
-      case AppView.MARKETPLACE: navigate('/home/marketplace'); break;
-      case AppView.ABOUT: navigate('/home/about'); break;
+      case AppView.LANDING: navigate('/'); break;
+      case AppView.MARKETPLACE: navigate('/marketplace'); break;
+      case AppView.ABOUT: navigate('/about'); break;
       case AppView.HOW_IT_WORKS:
-        navigate('/home');
+        navigate('/');
         setTimeout(() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }), 100);
         break;
       case AppView.WHY_RWANDA:
-        navigate('/home');
+        navigate('/');
         setTimeout(() => document.getElementById('why-invest')?.scrollIntoView({ behavior: 'smooth' }), 100);
         break;
-      case AppView.PRIVACY_POLICY: navigate('/home/privacy-policy'); break;
-      case AppView.TERMS_AND_CONDITIONS: navigate('/home/terms-and-conditions'); break;
-      default: navigate('/home');
+      case AppView.PRIVACY_POLICY: navigate('/privacy-policy'); break;
+      case AppView.TERMS_AND_CONDITIONS: navigate('/terms-and-conditions'); break;
+      default: navigate('/');
     }
   };
 
@@ -119,7 +119,6 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li><button onClick={() => handleLinkClick(AppView.ABOUT)} className="hover:text-blue-600 transition-colors font-bold text-left">About Us</button></li>
               <li><button onClick={() => handleLinkClick(AppView.PRIVACY_POLICY)} className="hover:text-blue-600 transition-colors font-bold text-left">Privacy Policy</button></li>
               <li><button onClick={() => handleLinkClick(AppView.TERMS_AND_CONDITIONS)} className="hover:text-blue-600 transition-colors font-bold text-left">Terms & Conditions</button></li>
-              <li><button className="hover:text-blue-600 transition-colors font-bold text-left">Pricing Policy</button></li>
             </ul>
           </div>
 

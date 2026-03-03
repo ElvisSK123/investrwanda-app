@@ -54,7 +54,7 @@ const ListingDetail: React.FC = () => {
         <div className="text-center">
           <h1 className="text-4xl font-black text-slate-950 mb-4">Listing Not Found</h1>
           <button
-            onClick={() => navigate('/marketplace')}
+            onClick={() => navigate('/Opportunities')}
             className="px-8 py-4 bg-blue-600 text-white font-black rounded-2xl hover:bg-blue-700"
           >
             Return to Marketplace
@@ -113,7 +113,7 @@ const ListingDetail: React.FC = () => {
         {/* Navigation & Top Actions */}
         <div className="flex items-center justify-between mb-8 sm:mb-12">
           <button
-            onClick={() => navigate('/marketplace')}
+            onClick={() => navigate('/Opportunities')}
             className="flex items-center space-x-2 text-slate-400 hover:text-slate-900 transition-colors group"
           >
             <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" strokeWidth={2.5} /></svg>

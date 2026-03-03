@@ -126,7 +126,7 @@ const TermsAndConditions: React.FC = () => {
 
                     <div className="space-y-4">
                         <h2 className="text-2xl font-black text-slate-900">Privacy</h2>
-                        <p>Use of the platform is governed by our <Link to="/home/privacy-policy" className="text-blue-600 hover:underline">Privacy Policy</Link>, which explains how we collect, store, and use your personal data.</p>
+                        <p>Use of the platform is governed by our <Link to="/privacy-policy" className="text-blue-600 hover:underline">Privacy Policy</Link>, which explains how we collect, store, and use your personal data.</p>
                     </div>
 
                     <div className="space-y-4">

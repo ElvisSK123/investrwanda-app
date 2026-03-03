@@ -1,5 +1,5 @@
 {
-  "name": "server",
+  "name": "investrwanda-backend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -14,12 +14,14 @@
   "license": "ISC",
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "cloudinary": "^1.41.3",
     "cors": "^2.8.6",
     "dotenv": "^17.2.4",
     "express": "^5.2.1",
     "express-validator": "^7.3.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
+    "multer-storage-cloudinary": "^4.0.0",
     "nodemon": "^3.1.11",
     "pg": "^8.18.0",
     "socket.io": "^4.8.3"

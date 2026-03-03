@@ -13,7 +13,7 @@ const Home: React.FC = () => {
 
     const openMarketplace = () => {
         window.scrollTo(0, 0);
-        navigate('/marketplace');
+        navigate('/Opportunities');
     };
 
 

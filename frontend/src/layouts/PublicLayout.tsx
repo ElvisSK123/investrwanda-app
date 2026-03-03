@@ -10,24 +10,24 @@ const PublicLayout: React.FC = () => {
     const handleNavigate = (view: AppView) => {
         window.scrollTo(0, 0);
         switch (view) {
-            case AppView.LANDING: navigate('/home'); window.scrollTo(0, 0); break;
-            case AppView.MARKETPLACE: navigate('/home/marketplace'); window.scrollTo(0, 0); break;
-            case AppView.ABOUT: navigate('/home/about'); window.scrollTo(0, 0); break;
+            case AppView.LANDING: navigate('/'); window.scrollTo(0, 0); break;
+            case AppView.MARKETPLACE: navigate('/Opportunities'); window.scrollTo(0, 0); break;
+            case AppView.ABOUT: navigate('/about'); window.scrollTo(0, 0); break;
             case AppView.DASHBOARD: navigate('/founder'); window.scrollTo(0, 0); break;
             case AppView.HOW_IT_WORKS:
-                navigate('/home');
+                navigate('/');
                 setTimeout(() => {
                     document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
                 }, 100);
                 break;
             case AppView.WHY_RWANDA:
-                navigate('/home');
+                navigate('/');
                 setTimeout(() => {
                     document.getElementById('why-invest')?.scrollIntoView({ behavior: 'smooth' });
                 }, 100);
                 break;
-            case AppView.PRIVACY_POLICY: navigate('/home/privacy-policy'); window.scrollTo(0, 0); break;
-            case AppView.TERMS_AND_CONDITIONS: navigate('/home/terms-and-conditions'); window.scrollTo(0, 0); break;
+            case AppView.PRIVACY_POLICY: navigate('/privacy-policy'); window.scrollTo(0, 0); break;
+            case AppView.TERMS_AND_CONDITIONS: navigate('/terms-and-conditions'); window.scrollTo(0, 0); break;
         }
     };
 
@@ -38,7 +38,7 @@ const PublicLayout: React.FC = () => {
 
     const handleInvestor = () => {
         window.scrollTo(0, 0);
-        navigate('/investor');
+        navigate('/explore');
     };
 
     return (

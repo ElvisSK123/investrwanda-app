@@ -56,12 +56,12 @@ const AccessGuard: React.FC<{
     }
     if (userRole === UserRole.INVESTOR) {
       if (isLocalhost && currentPort !== '30020') {
-        window.location.href = `http://localhost:30020/investor`;
+        window.location.href = `http://localhost:30020/explore`;
         return null;
       }
-      return <Navigate to="/investor" />;
+      return <Navigate to="/explore" />;
     }
-    return <Navigate to="/home" replace />;
+    return <Navigate to="/" replace />;
   }
 
   // 3. Role is allowed, but are we on the right port? (Only for local development)
@@ -78,9 +78,9 @@ const App: React.FC = () => {
     <BrowserRouter>
       <Routes>
         {/* Public Routes (Port 30020) */}
-        <Route path="/home" element={(window.location.hostname === 'localhost' && window.location.port === '20003') ? <Navigate to="/founder" replace /> : <PublicLayout />}>
+        <Route path="/" element={(window.location.hostname === 'localhost' && window.location.port === '20003') ? <Navigate to="/founder" replace /> : <PublicLayout />}>
           <Route index element={<Home />} />
-          <Route path="marketplace" element={<Marketplace />} />
+          <Route path="Opportunities" element={<Marketplace />} />
           <Route path="listing/:id" element={<ListingDetail />} />
           <Route path="about" element={<About />} />
           <Route path="privacy-policy" element={<PrivacyPolicy />} />
@@ -92,7 +92,7 @@ const App: React.FC = () => {
 
         {/* Investor Routes (Port 30020 Only) */}
         <Route
-          path="/investor"
+          path="/explore"
           element={
             <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020">
               <InvestorLayout />
@@ -146,17 +146,17 @@ const RootRedirect: React.FC = () => {
     // 2. Investor Logic
     if (userRole === UserRole.INVESTOR || userRole === UserRole.ADMIN) {
       if (isLocalhost && isFounderPort) {
-        window.location.href = `http://localhost:30020/investor`;
+        window.location.href = `http://localhost:30020/explore`;
         return null;
       }
-      return <Navigate to="/investor" replace />;
+      return <Navigate to="/explore" replace />;
     }
   }
 
   // Default: Go to Home
   if (isLocalhost && isFounderPort) return <Navigate to="/auth" replace />;
 
-  return <Navigate to="/home" replace />;
+  return <Navigate to="/" replace />;
 };
 
 const CreateListingRoute: React.FC = () => {

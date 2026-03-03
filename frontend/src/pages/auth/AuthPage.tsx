@@ -53,7 +53,7 @@ const AuthPage: React.FC = () => {
         if (user.role === UserRole.ENTREPRENEUR) {
             navigate('/founder');
         } else if (user.role === UserRole.INVESTOR) {
-            navigate('/investor');
+            navigate('/explore');
         } else if (user.role === UserRole.ADMIN) {
             navigate('/admin');
         } else {
