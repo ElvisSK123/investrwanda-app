@@ -582,11 +582,16 @@ const runInvestmentsMigration = async () => {
     }
 };
 
-server.listen(PORT, async () => {
-    console.log(`Server running on port ${PORT}`);
-    console.log(`API available at http://localhost:${PORT}`);
-    console.log(`WebSocket server ready`);
-    await runInvestmentsMigration();
-});
+if (process.env.NODE_ENV !== 'production') {
+    server.listen(PORT, async () => {
+        console.log(`Server running on port ${PORT}`);
+        console.log(`API available at http://localhost:${PORT}`);
+        console.log(`WebSocket server ready`);
+        await runInvestmentsMigration();
+    });
+} else {
+    // In production (Vercel), we manually trigger the migration here
+    runInvestmentsMigration().catch(console.error);
+}
 
-module.exports = { app, server, io };
+module.exports = app;
