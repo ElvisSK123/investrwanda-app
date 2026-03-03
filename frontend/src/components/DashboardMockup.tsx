@@ -11,7 +11,7 @@ const DashboardMockup: React.FC = () => {
           <div className="relative w-full h-full transform transition-transform duration-700 hover:scale-[1.02]">
             <div className="absolute inset-0 bg-blue-600/5 blur-3xl rounded-full opacity-50"></div>
             <img
-              src="/Investor-page-diagram.png"
+              src="./public/Investor-page-diagram.png"
               alt="Investor Dashboard Preview"
               className="relative w-full h-full object-contain drop-shadow-2xl z-10"
             />
