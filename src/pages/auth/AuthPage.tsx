@@ -90,15 +90,9 @@ const AuthPage: React.FC = () => {
                     </div>
 
                     <div className="relative z-10 max-w-lg">
-                        <h2 className="text-5xl font-bold text-white leading-tight mb-6">
+                        <h2 className="text-3xl font-bold text-white justify-center items-center p-4 md:p-12 leading-tight mb-6">
                             The smartest way to invest in Rwanda.
                         </h2>
-
-                        <div className="flex gap-4">
-                            <div className="w-12 h-1 bg-white/20 rounded-full"></div>
-                            <div className="w-4 h-1 bg-white/40 rounded-full"></div>
-                            <div className="w-4 h-1 bg-white/40 rounded-full"></div>
-                        </div>
                     </div>
                 </div>
             )}
