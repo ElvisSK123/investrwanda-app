@@ -1,28 +1,13 @@
 const express = require('express');
 const router = express.Router();
-const { uploadImages, uploadDocuments, uploadVideos } = require('../middleware/upload');
-
-// Helper to get full URL
-const getFullUrl = (req, path) => {
-    const protocol = req.protocol;
-    const host = req.get('host');
-    return `${protocol}://${host}${path}`;
-};
+const upload = require('../middleware/upload');
 
 /**
  * POST /api/upload/images
- * Upload multiple images for a listing
+ * Upload multiple images to Cloudinary
  */
-router.post('/images', (req, res) => {
-    uploadImages(req, res, (err) => {
-        if (err) {
-            console.error('SERVER UPLOAD ERROR:', err);
-            return res.status(400).json({
-                success: false,
-                message: err.message
-            });
-        }
-
+router.post('/images', upload.array('images', 10), (req, res) => {
+    try {
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -30,11 +15,11 @@ router.post('/images', (req, res) => {
             });
         }
 
-        // Return array of file URLs
+        // Return array of Cloudinary URLs
         const fileUrls = req.files.map(file => ({
-            url: getFullUrl(req, `/uploads/images/${file.filename}`),
+            url: file.path, // Cloudinary uses `file.path` for the hotlinked URL
             filename: file.filename,
-            size: file.size
+            size: file.size || 0
         }));
 
         res.json({
@@ -42,22 +27,21 @@ router.post('/images', (req, res) => {
             message: 'Images uploaded successfully',
             files: fileUrls
         });
-    });
+    } catch (err) {
+        console.error('SERVER UPLOAD ERROR:', err);
+        return res.status(500).json({
+            success: false,
+            message: err.message
+        });
+    }
 });
 
 /**
  * POST /api/upload/documents
- * Upload documents for a listing
+ * Upload documents to Cloudinary
  */
-router.post('/documents', (req, res) => {
-    uploadDocuments(req, res, (err) => {
-        if (err) {
-            return res.status(400).json({
-                success: false,
-                message: err.message
-            });
-        }
-
+router.post('/documents', upload.array('documents', 5), (req, res) => {
+    try {
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -65,11 +49,11 @@ router.post('/documents', (req, res) => {
             });
         }
 
-        // Return array of file URLs
+        // Return array of Cloudinary URLs
         const fileUrls = req.files.map(file => ({
-            url: getFullUrl(req, `/uploads/documents/${file.filename}`),
+            url: file.path, 
             filename: file.originalname,
-            size: file.size
+            size: file.size || 0
         }));
 
         res.json({
@@ -77,7 +61,12 @@ router.post('/documents', (req, res) => {
             message: 'Documents uploaded successfully',
             files: fileUrls
         });
-    });
+    } catch (err) {
+        return res.status(500).json({
+            success: false,
+            message: err.message
+        });
+    }
 });
 
 /**

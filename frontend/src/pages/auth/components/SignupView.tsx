@@ -9,7 +9,7 @@ import { COUNTRIES } from '../../../utils/countries';
 
 interface SignupViewProps {
   onSwitchToLogin: () => void;
-  onSignupComplete: (userData: Partial<User>) => void;
+  onSignupComplete: (userData: Partial<User>, token?: string) => void;
   initialRole?: UserRole;
   isFounderPort?: boolean;
 }
@@ -47,8 +47,8 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
           sector: formData.sector
         });
 
-        // Pass full user data to completion handler
-        onSignupComplete(response.user as Partial<User>);
+        // Pass full user data and token to completion handler
+        onSignupComplete(response.user as Partial<User>, response.token);
       } catch (error: any) {
         console.error('Signup failed:', error);
 

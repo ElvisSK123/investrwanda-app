@@ -34,7 +34,7 @@ const AuthPage: React.FC = () => {
         else if (modeParam === 'login') setCurrentMode('LOGIN');
     }, [modeParam]);
 
-    const handleAuthSuccess = (user: User) => {
+    const handleAuthSuccess = (user: User, token?: string) => {
         // On founder port, the master credentials were already verified —
         // override the role so the user is always routed to /founder,
         // even if their DB role happens to be 'investor'.
@@ -42,26 +42,61 @@ const AuthPage: React.FC = () => {
             user.role = UserRole.ENTREPRENEUR;
         }
 
-        // Store user data in localStorage using both legacy and new keys for compatibility
         const userData = JSON.stringify(user);
+
+        // --- MULTI-SUBDOMAIN AUTH STRATEGY ---
+        // 1. Keep localStorage for legacy compatibility on the current domain
         localStorage.setItem('user', userData);
         localStorage.setItem('invest_rwanda_user', userData);
-
-        // Token is now set by authService.login() / authService.signup() — no fake fallback needed
-
-        // Redirect logic based on role
-        if (user.role === UserRole.ENTREPRENEUR) {
-            navigate('/founder');
-        } else if (user.role === UserRole.INVESTOR) {
-            navigate('/explore');
-        } else if (user.role === UserRole.ADMIN) {
-            navigate('/admin');
-        } else {
-            navigate('/');
+        if (token) {
+            localStorage.setItem('token', token);
         }
+
+        // 2. Set Cookies securely tied to the wildcard domain 
+        // This ensures `investor.investrwanda.today` can read it when arriving from `investrwanda.today`
+        import('js-cookie').then((Cookies) => {
+            const domain = window.location.hostname.includes('investrwanda.today')
+                ? '.investrwanda.today'
+                : window.location.hostname;
+
+            Cookies.default.set('invest_rwanda_user', userData, {
+                domain,
+                secure: true,
+                sameSite: 'Lax',
+                expires: 7
+            });
+
+            if (token) {
+                Cookies.default.set('invest_rwanda_token', token, {
+                    domain,
+                    secure: true,
+                    sameSite: 'Lax',
+                    expires: 7
+                });
+            }
+
+            // Redirect logic based on role - Hard Direct to Subdomains in Production
+            if (user.role === UserRole.ENTREPRENEUR) {
+                if (window.location.hostname.includes('investrwanda.today')) {
+                    window.location.href = 'https://founder.investrwanda.today/';
+                } else {
+                    navigate('/founder');
+                }
+            } else if (user.role === UserRole.INVESTOR) {
+                if (window.location.hostname.includes('investrwanda.today')) {
+                    window.location.href = 'https://investor.investrwanda.today/explore';
+                } else {
+                    navigate('/explore');
+                }
+            } else if (user.role === UserRole.ADMIN) {
+                navigate('/admin');
+            } else {
+                navigate('/');
+            }
+        });
     };
 
-    const handleSignupComplete = (userData: Partial<User>) => {
+    const handleSignupComplete = (userData: Partial<User>, token?: string) => {
         // Bypass OTP verification and go straight to success/dashboard
         const newUser: User = {
             id: userData.id || Math.random().toString(36).substr(2, 9),

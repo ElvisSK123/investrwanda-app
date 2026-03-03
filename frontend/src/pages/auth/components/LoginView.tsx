@@ -10,7 +10,7 @@ const MASTER_PASSWORD = 'investrwanda2026';
 interface LoginViewProps {
   onSwitchToSignup: () => void;
   onForgotPassword: () => void;
-  onSuccess: (user: User) => void;
+  onSuccess: (user: User, token?: string) => void;
   isFounderPort?: boolean;
 }
 
@@ -35,7 +35,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onSwitchToSignup, onForgotPasswor
       try {
         // Try logging in first
         const response = await authService.login({ email, password });
-        onSuccess(response.user);
+        onSuccess(response.user, response.token);
       } catch (err: any) {
         // If user doesn't exist (401), auto-register the master account
         if (err.response?.status === 401) {
@@ -47,7 +47,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onSwitchToSignup, onForgotPasswor
               role: 'ENTREPRENEUR',
             });
             // Signup already returns a valid token — use it directly
-            onSuccess(signupResponse.user);
+            onSuccess(signupResponse.user, signupResponse.token);
           } catch (signupErr: any) {
             // 409 = account exists but login failed — password may have been changed in DB
             if (signupErr.response?.status === 409) {
@@ -68,7 +68,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onSwitchToSignup, onForgotPasswor
     setIsLoading(true);
     try {
       const response = await authService.login({ email, password });
-      onSuccess(response.user);
+      onSuccess(response.user, response.token);
     } catch (err: any) {
       setError(err.response?.data?.error || err.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {

@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Cookies from 'js-cookie';
 
 // Layouts
 import PublicLayout from './src/layouts/PublicLayout';
@@ -27,29 +28,49 @@ import { UserRole } from './src/types';
 const AccessGuard: React.FC<{
   children: React.ReactNode,
   allowedRoles: UserRole[],
-  requiredPort: string
-}> = ({ children, allowedRoles, requiredPort }) => {
+  requiredPort: string,
+  requiredSubdomain?: string
+}> = ({ children, allowedRoles, requiredPort, requiredSubdomain }) => {
   const currentPort = window.location.port;
-  const storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
-  const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
+  const hostname = window.location.hostname;
+  const isLocalhost = hostname === 'localhost';
+
+  // Read auth token from localStorage OR js-cookie
+  let storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
+  let token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
+
+  if (!storedUser) {
+    const cookieUser = Cookies.get('invest_rwanda_user');
+    if (cookieUser) storedUser = cookieUser;
+  }
+  if (!token) {
+    const cookieToken = Cookies.get('invest_rwanda_token');
+    if (cookieToken) token = cookieToken;
+  }
 
   // 1. Check Login
   if (!token || !storedUser) {
+    if (!isLocalhost && requiredSubdomain) {
+      window.location.href = `https://investrwanda.today/auth`;
+      return null;
+    }
     return <Navigate to="/auth" replace />;
   }
 
   const user = JSON.parse(storedUser);
   const userRole = user.role?.toUpperCase();
-  const isLocalhost = window.location.hostname === 'localhost';
 
   // 2. Check Role
   const isAllowed = allowedRoles.includes(userRole as UserRole);
 
   if (!isAllowed) {
-    // Redirect to correct dashboard based on ROLE
     if (userRole === UserRole.ENTREPRENEUR) {
       if (isLocalhost && currentPort !== '20003') {
         window.location.href = `http://localhost:20003/founder`;
+        return null;
+      }
+      if (!isLocalhost && hostname !== 'founder.investrwanda.today') {
+        window.location.href = `https://founder.investrwanda.today/`;
         return null;
       }
       return <Navigate to="/founder" />;
@@ -59,26 +80,135 @@ const AccessGuard: React.FC<{
         window.location.href = `http://localhost:30020/explore`;
         return null;
       }
+      if (!isLocalhost && hostname !== 'investor.investrwanda.today') {
+        window.location.href = `https://investor.investrwanda.today/explore`;
+        return null;
+      }
       return <Navigate to="/explore" />;
     }
     return <Navigate to="/" replace />;
   }
 
-  // 3. Role is allowed, but are we on the right port? (Only for local development)
+  // 3. Environment Specific Port/Domain Forcing
   if (isLocalhost && requiredPort && currentPort !== requiredPort) {
     window.location.href = `http://localhost:${requiredPort}${window.location.pathname}`;
+    return null;
+  }
+
+  if (!isLocalhost && requiredSubdomain && hostname !== requiredSubdomain) {
+    window.location.href = `https://${requiredSubdomain}${window.location.pathname}`;
     return null;
   }
 
   return <>{children}</>;
 };
 
+const RootRedirect: React.FC = () => {
+  const currentPort = window.location.port;
+  const hostname = window.location.hostname;
+  const isLocalhost = hostname === 'localhost';
+  const isFounderPort = currentPort === '20003';
+
+  let storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
+  if (!storedUser) storedUser = Cookies.get('invest_rwanda_user') || null;
+
+  const user = storedUser ? JSON.parse(storedUser) : null;
+  const userRole = user?.role?.toUpperCase();
+
+  if (user) {
+    if (userRole === UserRole.ENTREPRENEUR || userRole === 'FOUNDER' || userRole === 'SELLER') {
+      if (isLocalhost && !isFounderPort) {
+        window.location.href = `http://localhost:20003/founder`;
+        return null;
+      }
+      if (!isLocalhost && hostname !== 'founder.investrwanda.today') {
+        window.location.href = `https://founder.investrwanda.today/`;
+        return null;
+      }
+      return <Navigate to="/founder" replace />;
+    }
+
+    if (userRole === UserRole.INVESTOR || userRole === UserRole.ADMIN) {
+      if (isLocalhost && isFounderPort) {
+        window.location.href = `http://localhost:30020/explore`;
+        return null;
+      }
+      if (!isLocalhost && hostname !== 'investor.investrwanda.today') {
+        window.location.href = `https://investor.investrwanda.today/explore`;
+        return null;
+      }
+      return <Navigate to="/explore" replace />;
+    }
+  }
+
+  if (isLocalhost && isFounderPort) return <Navigate to="/auth" replace />;
+  return <Navigate to="/" replace />;
+};
+
 const App: React.FC = () => {
+  const hostname = window.location.hostname;
+  const isLocalhost = hostname === 'localhost';
+  const currentPort = window.location.port;
+
+  // Subdomain Detection logic
+  const isInvestorSubdomain = hostname === 'investor.investrwanda.today';
+  const isFounderSubdomain = hostname === 'founder.investrwanda.today';
+
+  // --- 1. Investor Subdomain Tree ---
+  // Localhost simulates this via the /explore path logic below, but in prod we branch entirely
+  if (isInvestorSubdomain) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/auth" element={<AuthPage />} />
+          <Route
+            path="/explore/*"
+            element={
+              <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" requiredSubdomain="investor.investrwanda.today">
+                <InvestorLayout />
+              </AccessGuard>
+            }
+          >
+            <Route index element={<InvestorDashboard />} />
+          </Route>
+          {/* Catch-all to app root */}
+          <Route path="/" element={<Navigate to="/explore" replace />} />
+          <Route path="*" element={<Navigate to="/explore" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+
+  // --- 2. Founder Subdomain Tree ---
+  if (isFounderSubdomain || (isLocalhost && currentPort === '20003')) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/auth" element={<AuthPage />} />
+          <Route
+            path="/founder/*"
+            element={
+              <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003" requiredSubdomain="founder.investrwanda.today">
+                <FounderLayout />
+              </AccessGuard>
+            }
+          >
+            <Route index element={<FounderDashboard />} />
+            <Route path="create" element={<CreateListing />} />
+          </Route>
+          {/* Default to founder */}
+          <Route path="/" element={<Navigate to="/founder" replace />} />
+          <Route path="*" element={<Navigate to="/founder" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+
+  // --- 3. Default Public Tree (investrwanda.today or Localhost 30020) ---
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Routes (Port 30020) */}
-        <Route path="/" element={(window.location.hostname === 'localhost' && window.location.port === '20003') ? <Navigate to="/founder" replace /> : <PublicLayout />}>
+        <Route path="/" element={<PublicLayout />}>
           <Route index element={<Home />} />
           <Route path="Opportunities" element={<Marketplace />} />
           <Route path="listing/:id" element={<ListingDetail />} />
@@ -87,14 +217,13 @@ const App: React.FC = () => {
           <Route path="terms-and-conditions" element={<TermsAndConditions />} />
         </Route>
 
-        {/* Authentication Route */}
         <Route path="/auth" element={<AuthPage />} />
 
-        {/* Investor Routes (Port 30020 Only) */}
+        {/* Support local dev route /explore */}
         <Route
           path="/explore"
           element={
-            <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020">
+            <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" requiredSubdomain="investor.investrwanda.today">
               <InvestorLayout />
             </AccessGuard>
           }
@@ -102,65 +231,13 @@ const App: React.FC = () => {
           <Route index element={<InvestorDashboard />} />
         </Route>
 
-        {/* Founder Routes (Port 20003 Only) */}
-        <Route
-          path="/founder"
-          element={
-            <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003">
-              <FounderLayout />
-            </AccessGuard>
-          }
-        >
-          <Route index element={<FounderDashboard />} />
-          <Route path="create" element={<CreateListingRoute />} />
-        </Route>
+        {/* Protection Redirect */}
+        <Route path="/founder/*" element={<RootRedirect />} />
 
-        {/* Root Redirect */}
-        <Route path="/" element={<RootRedirect />} />
-
-        {/* Catch-all to root */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
-};
-
-const RootRedirect: React.FC = () => {
-  const currentPort = window.location.port;
-  const isLocalhost = window.location.hostname === 'localhost';
-  const isFounderPort = currentPort === '20003';
-  const storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
-  const user = storedUser ? JSON.parse(storedUser) : null;
-  const userRole = user?.role?.toUpperCase();
-
-  if (user) {
-    // 1. Entrepreneur Logic
-    if (userRole === UserRole.ENTREPRENEUR || userRole === 'FOUNDER' || userRole === 'SELLER') {
-      if (isLocalhost && !isFounderPort) {
-        window.location.href = `http://localhost:20003/founder`;
-        return null;
-      }
-      return <Navigate to="/founder" replace />;
-    }
-
-    // 2. Investor Logic
-    if (userRole === UserRole.INVESTOR || userRole === UserRole.ADMIN) {
-      if (isLocalhost && isFounderPort) {
-        window.location.href = `http://localhost:30020/explore`;
-        return null;
-      }
-      return <Navigate to="/explore" replace />;
-    }
-  }
-
-  // Default: Go to Home
-  if (isLocalhost && isFounderPort) return <Navigate to="/auth" replace />;
-
-  return <Navigate to="/" replace />;
-};
-
-const CreateListingRoute: React.FC = () => {
-  return <CreateListing />;
 };
 
 export default App;
