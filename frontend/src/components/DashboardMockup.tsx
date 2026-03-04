@@ -1,8 +1,5 @@
 import React from 'react';
 
-
-import investorDiagram from '../assets/Investor-page-diagram.png';
-
 const DashboardMockup: React.FC = () => {
   return (
     <div className="w-full max-w-7xl mx-auto py-12 px-6">
@@ -13,7 +10,7 @@ const DashboardMockup: React.FC = () => {
           <div className="relative w-full h-full transform transition-transform duration-700 hover:scale-[1.02]">
             <div className="absolute inset-0 bg-blue-600/5 blur-3xl rounded-full opacity-50"></div>
             <img
-              src="/Investor-page-diagram.png"
+              src="../../assets/Investor-page-diagram.png"
               alt="Investor Dashboard Preview"
               className="relative w-full h-full object-contain drop-shadow-2xl z-10"
             />
