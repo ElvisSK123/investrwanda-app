@@ -66,6 +66,7 @@ import { FinancialsTab } from './components/details/FinancialsTab';
 import { MediaDocsTab } from './components/details/MediaDocsTab';
 import { LocationTab } from './components/details/LocationTab';
 import { getCoordinatesForLocation } from '../../utils/districtCoordinates';
+import { ConfirmModal } from '../../components/ConfirmModal';
 
 type ViewType = 'dashboard' | 'profile' | 'settings';
 
@@ -128,6 +129,24 @@ const InvestorDashboard: React.FC = () => {
   });
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Confirmation Modals State
+  const [confirmModalConfig, setConfirmModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    type: 'danger' | 'warning' | 'info' | 'success';
+    confirmText: string;
+    positionRect?: DOMRect | null;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'warning',
+    confirmText: 'Confirm',
+    positionRect: null,
+    onConfirm: () => { }
+  });
 
   // Effect to sync formData with user when user changes
   useEffect(() => {
@@ -165,11 +184,27 @@ const InvestorDashboard: React.FC = () => {
         const updatedUser = await userService.updateProfile({ ...formData, avatar_url: uploadedUrl });
         setUser(updatedUser);
       } else {
-        alert('Failed to upload image: ' + (result.message || 'Unknown error'));
+        setConfirmModalConfig({
+          isOpen: true,
+          title: "Upload Failed",
+          message: result.message || 'Unknown error during image upload.',
+          type: "danger",
+          confirmText: "Close",
+          positionRect: e.currentTarget.getBoundingClientRect(),
+          onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+        });
       }
     } catch (err) {
       console.error(err);
-      alert('Error uploading image.');
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Upload Error",
+        message: "An error occurred while uploading your profile image.",
+        type: "danger",
+        confirmText: "Close",
+        positionRect: e.currentTarget.getBoundingClientRect(),
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
     }
   };
 
@@ -177,16 +212,38 @@ const InvestorDashboard: React.FC = () => {
     try {
       const updatedUser = await userService.updateProfile(formData);
       setUser(updatedUser);
-      setIsEditing(false);
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Profile Updated",
+        message: "Your profile information has been saved successfully.",
+        type: "success",
+        confirmText: "Great",
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
     } catch (error) {
       console.error('Failed to save profile:', error);
-      alert('Failed to update profile. Please try again.');
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Save Failed",
+        message: "Failed to update profile. Please try again.",
+        type: "danger",
+        confirmText: "Close",
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
     }
   };
 
   const handleChangePassword = async () => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      return alert("New passwords do not match!");
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Password Mismatch",
+        message: "New passwords do not match! Please check and try again.",
+        type: "warning",
+        confirmText: "Fix It",
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
+      return;
     }
     try {
       await userService.changePassword(passwordData.currentPassword, passwordData.newPassword);
@@ -197,15 +254,42 @@ const InvestorDashboard: React.FC = () => {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    if (window.confirm("Are you sure you want to permanently delete your account? This cannot be undone.")) {
-      try {
-        await userService.deleteAccount();
-        userService.signOut();
-      } catch (error) {
-        alert("Failed to delete account. Please try again.");
+  const handleDeleteAccount = (e?: React.MouseEvent) => {
+    const rect = e?.currentTarget?.getBoundingClientRect();
+    setConfirmModalConfig({
+      isOpen: true,
+      title: "Delete Account",
+      message: "Are you sure you want to permanently delete your account? This action cannot be undone.",
+      type: "danger",
+      confirmText: "Delete Account",
+      positionRect: rect || null,
+      onConfirm: async () => {
+        try {
+          await userService.deleteAccount();
+          userService.signOut();
+        } catch (error) {
+          alert("Failed to delete account. Please try again.");
+        } finally {
+          setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
+  };
+
+  const handleSignOutClick = (e?: React.MouseEvent) => {
+    // Anchor to the persistent navbar menu button instead of the closing dropdown
+    const rect = accountMenuRef.current?.getBoundingClientRect();
+    setConfirmModalConfig({
+      isOpen: true,
+      title: "Sign Out",
+      message: "Are you sure you want to sign out of InvestRwanda?",
+      type: "danger",
+      confirmText: "Sign Out",
+      positionRect: rect || null,
+      onConfirm: () => {
+        userService.signOut();
+      }
+    });
   };
 
   const handleBookMeeting = () => {
@@ -768,7 +852,10 @@ const InvestorDashboard: React.FC = () => {
                   </button>
                   <div className="h-px bg-slate-100 mx-3 my-1.5"></div>
                   <button
-                    onClick={() => userService.signOut()}
+                    onClick={() => {
+                      setIsAccountMenuOpen(false);
+                      handleSignOutClick();
+                    }}
                     className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-[13px] font-bold text-red-500 hover:bg-red-50 transition-all"
                   >
                     <LogOut className="w-3.5 h-3.5" /> Sign Out
@@ -1783,6 +1870,18 @@ const InvestorDashboard: React.FC = () => {
           )
         }
       </div >
+      {/* Confirmation Modal Overlay */}
+      <ConfirmModal
+        isOpen={confirmModalConfig.isOpen}
+        onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModalConfig.onConfirm}
+        title={confirmModalConfig.title}
+        message={confirmModalConfig.message}
+        type={confirmModalConfig.type}
+        confirmText={confirmModalConfig.confirmText}
+        positionRect={confirmModalConfig.positionRect}
+      />
+
     </div >
   );
 };

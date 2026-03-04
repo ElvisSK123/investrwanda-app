@@ -7,6 +7,7 @@ import FinancialsForm from './FinancialsForm';
 import MediaDocsForm from './MediaDocsForm';
 import { listingService } from '../../../services/listingService';
 import { uploadService } from '../../../services/uploadService';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 interface CreateListingViewProps {
     onBack: () => void;
@@ -57,6 +58,24 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [isLoadingEdit, setIsLoadingEdit] = useState(false);
+
+    // Confirmation Modals State
+    const [confirmModalConfig, setConfirmModalConfig] = useState<{
+        isOpen: boolean;
+        title: string;
+        message: React.ReactNode;
+        type: 'danger' | 'warning' | 'info' | 'success';
+        confirmText?: string;
+        cancelText?: string;
+        positionRect?: DOMRect | null;
+        onConfirm: () => void;
+    }>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'info',
+        onConfirm: () => { }
+    });
 
     const isEditMode = !!editListing;
 
@@ -183,11 +202,27 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
             } else {
                 await listingService.saveDraft(apiData as any);
             }
-            alert('Draft saved successfully!');
-            onBack();
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Draft Saved",
+                message: "Your listing draft has been saved successfully.",
+                type: "success",
+                confirmText: "Go Back",
+                onConfirm: () => {
+                    setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+                    onBack();
+                }
+            });
         } catch (error) {
             console.error('Failed to save draft:', error);
-            alert('Failed to save draft. Please try again.');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Save Failed",
+                message: "Failed to save draft. Please check your connection and try again.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -267,7 +302,14 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
             setTimeout(() => onBack(), 2000);
         } catch (error) {
             console.error(`Failed to ${isEditMode ? 'update' : 'create'} listing:`, error);
-            alert(`Failed to ${isEditMode ? 'update' : 'publish'} listing. Please check your connection and try again.`);
+            setConfirmModalConfig({
+                isOpen: true,
+                title: isEditMode ? "Update Failed" : "Publish Failed",
+                message: `Failed to ${isEditMode ? 'update' : 'publish'} your listing. Please try again later.`,
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -407,6 +449,19 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                     All information provided must be accurate and verifiable.
                 </p>
             </div>
+
+            {/* Confirmation Modal Overlay */}
+            <ConfirmModal
+                isOpen={confirmModalConfig.isOpen}
+                onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+                onConfirm={confirmModalConfig.onConfirm}
+                title={confirmModalConfig.title}
+                message={confirmModalConfig.message}
+                type={confirmModalConfig.type}
+                confirmText={confirmModalConfig.confirmText}
+                cancelText={confirmModalConfig.cancelText}
+                positionRect={confirmModalConfig.positionRect}
+            />
         </div>
     );
 };

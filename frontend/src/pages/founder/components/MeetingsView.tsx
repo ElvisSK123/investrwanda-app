@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { meetingService } from '../../../services/meetingService';
 import { websocketService } from '../../../services/websocketService';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 interface MeetingsViewProps {
     searchTerm?: string;
@@ -24,6 +25,24 @@ const MeetingsView: React.FC<MeetingsViewProps> = ({ searchTerm }) => {
     const [meetings, setMeetings] = React.useState<any[]>([]);
     const [loading, setLoading] = React.useState(true);
     const [activeMeetingTab, setActiveMeetingTab] = React.useState<'active' | 'past'>('active');
+
+    // Confirmation Modals State
+    const [confirmModalConfig, setConfirmModalConfig] = React.useState<{
+        isOpen: boolean;
+        title: string;
+        message: React.ReactNode;
+        type: 'danger' | 'warning' | 'info' | 'success';
+        confirmText?: string;
+        cancelText?: string;
+        positionRect?: DOMRect | null;
+        onConfirm: () => void;
+    }>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'info',
+        onConfirm: () => { }
+    });
 
     React.useEffect(() => {
         const fetchMeetings = async () => {
@@ -110,10 +129,24 @@ const MeetingsView: React.FC<MeetingsViewProps> = ({ searchTerm }) => {
             setMeetings([...meetings, newMeeting]);
             setShowModal(false);
             setFormData({ guestName: '', guestEmail: '', title: '', date: '', time: '', duration: '30', description: '', type: 'online' });
-            alert('Meeting scheduled successfully!');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Scheduled",
+                message: "Meeting scheduled successfully! Your guest has been notified.",
+                type: "success",
+                confirmText: "Great",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } catch (err) {
             console.error(err);
-            alert('Failed to schedule meeting');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Failed",
+                message: "Failed to schedule meeting. Please try again.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         }
     };
 
@@ -122,10 +155,24 @@ const MeetingsView: React.FC<MeetingsViewProps> = ({ searchTerm }) => {
             await meetingService.cancelMeeting(id, reason);
             setMeetings(meetings.map(m => m.id === id ? { ...m, status: 'cancelled' } : m));
             setShowDetailsModal(false);
-            alert('Meeting cancelled successfully.');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Cancelled",
+                message: "Meeting cancelled successfully.",
+                type: "success",
+                confirmText: "Done",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } catch (err) {
             console.error(err);
-            alert('Failed to cancel meeting.');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Error",
+                message: "Failed to cancel meeting.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         }
     };
 
@@ -134,14 +181,24 @@ const MeetingsView: React.FC<MeetingsViewProps> = ({ searchTerm }) => {
             const updated = await meetingService.updateMeeting(id, updates);
             setMeetings(meetings.map(m => m.id === id ? { ...m, ...updated } : m));
             setShowDetailsModal(false);
-            if (updates.status === 'Completed') {
-                alert('Meeting marked as completed and moved to Past Meetings.');
-            } else {
-                alert('Meeting updated successfully.');
-            }
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Success",
+                message: updates.status === 'Completed' ? 'Meeting marked as completed and moved to Past Meetings.' : 'Meeting updated successfully.',
+                type: "success",
+                confirmText: "Great",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } catch (err) {
             console.error(err);
-            alert('Failed to update meeting.');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Failed",
+                message: "Failed to update meeting. Please try again.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         }
     };
 
@@ -453,9 +510,20 @@ const MeetingsView: React.FC<MeetingsViewProps> = ({ searchTerm }) => {
                                                     Edit
                                                 </button>
                                                 <button
-                                                    onClick={() => {
-                                                        const reason = prompt('Cancellation reason:');
-                                                        if (reason !== null) handleCancelMeeting(selectedMeeting.id, reason);
+                                                    onClick={(e) => {
+                                                        const rect = e.currentTarget.getBoundingClientRect();
+                                                        setConfirmModalConfig({
+                                                            isOpen: true,
+                                                            title: "Cancel Meeting",
+                                                            message: "Are you sure you want to cancel this meeting? A notification will be sent to the investor.",
+                                                            type: "danger",
+                                                            confirmText: "Yes, Cancel",
+                                                            cancelText: "Keep it",
+                                                            positionRect: rect,
+                                                            onConfirm: () => {
+                                                                handleCancelMeeting(selectedMeeting.id, "Cancelled by founder");
+                                                            }
+                                                        });
                                                     }}
                                                     className="flex-1 py-3 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-all border border-red-100"
                                                 >
@@ -555,6 +623,18 @@ const MeetingsView: React.FC<MeetingsViewProps> = ({ searchTerm }) => {
                     </div>
                 </div>
             </div>
+            {/* Confirmation Modal Overlay */}
+            <ConfirmModal
+                isOpen={confirmModalConfig.isOpen}
+                onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+                onConfirm={confirmModalConfig.onConfirm}
+                title={confirmModalConfig.title}
+                message={confirmModalConfig.message}
+                type={confirmModalConfig.type}
+                confirmText={confirmModalConfig.confirmText}
+                cancelText={confirmModalConfig.cancelText}
+                positionRect={confirmModalConfig.positionRect}
+            />
         </div>
     );
 };

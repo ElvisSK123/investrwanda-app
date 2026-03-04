@@ -7,6 +7,7 @@ export interface SignupData {
     password?: string;
     role: string;
     location?: string;
+    phone?: string;
     businessName?: string;
     sector?: string;
 }
@@ -46,6 +47,7 @@ export const authService = {
             // Map UserRole enum to backend expected values
             role: data.role === 'ENTREPRENEUR' ? 'seller' : data.role.toLowerCase(),
             location: data.location,
+            phone: data.phone,
         };
 
         const response = await apiClient.post('/auth/register', payload) as any;

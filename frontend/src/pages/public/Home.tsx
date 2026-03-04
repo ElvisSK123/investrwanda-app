@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Hero from '../../components/Hero';
 import Features from '../../components/Features';
 import WhyInvest from '../../components/WhyInvestinrwanda';
+import FAQ from '../../components/FAQ';
 
 /**
  * Public Home/Landing Page
@@ -24,6 +25,7 @@ const Home: React.FC = () => {
             <div className="bg-white">
                 <WhyInvest />
                 <Features />
+                <FAQ />
             </div>
             <section className="py-12 sm:py-16 md:py-24 px-4 sm:px-6 bg-white">
                 <div className="max-w-6xl mx-auto bg-slate-950 rounded-3xl sm:rounded-[3rem] md:rounded-[5rem] relative overflow-hidden shadow-2xl group">

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { User, X, Camera, Mail, Phone, MapPin, FileText, ArrowLeft } from 'lucide-react';
 import { API_BASE_URL } from '../../../services/api';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 const ProfileView: React.FC = () => {
     // Fallback/Initial state to ensure content is visible even if fetch fails
@@ -24,6 +25,24 @@ const ProfileView: React.FC = () => {
     const [saving, setSaving] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+    // Confirmation Modals State
+    const [confirmModalConfig, setConfirmModalConfig] = useState<{
+        isOpen: boolean;
+        title: string;
+        message: React.ReactNode;
+        type: 'danger' | 'warning' | 'info' | 'success';
+        confirmText?: string;
+        cancelText?: string;
+        positionRect?: DOMRect | null;
+        onConfirm: () => void;
+    }>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'info',
+        onConfirm: () => { }
+    });
     useEffect(() => {
         // 1. Initial load from cache
         const storedUser = localStorage.getItem('invest_rwanda_user');
@@ -99,10 +118,35 @@ const ProfileView: React.FC = () => {
                 setUser(updatedUser);
                 localStorage.setItem('invest_rwanda_user', JSON.stringify(updatedUser));
                 window.dispatchEvent(new Event('user_updated'));
+                setConfirmModalConfig({
+                    isOpen: true,
+                    title: "Profile Updated",
+                    message: "Your profile information has been saved successfully.",
+                    type: "success",
+                    confirmText: "Great",
+                    onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+                });
                 setIsEditing(false);
+            } else {
+                setConfirmModalConfig({
+                    isOpen: true,
+                    title: "Save Failed",
+                    message: "Failed to update profile. Please try again.",
+                    type: "danger",
+                    confirmText: "Close",
+                    onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+                });
             }
         } catch (error) {
             console.error('Failed to update profile:', error);
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Error",
+                message: "An unexpected error occurred while saving your profile.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } finally {
             setSaving(false);
         }
@@ -146,11 +190,25 @@ const ProfileView: React.FC = () => {
                     window.dispatchEvent(new Event('user_updated'));
                 }
             } else {
-                alert('Failed to upload image: ' + (result.message || 'Unknown error'));
+                setConfirmModalConfig({
+                    isOpen: true,
+                    title: "Upload Failed",
+                    message: result.message || 'Unknown error during image upload.',
+                    type: "danger",
+                    confirmText: "Close",
+                    onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+                });
             }
         } catch (err) {
             console.error(err);
-            alert('Error uploading image.');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Upload Error",
+                message: "An error occurred while uploading your profile image.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } finally {
             setUploadingAvatar(false);
         }
@@ -341,6 +399,18 @@ const ProfileView: React.FC = () => {
                 </div>,
                 document.body
             )}
+            {/* Confirmation Modal Overlay */}
+            <ConfirmModal
+                isOpen={confirmModalConfig.isOpen}
+                onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+                onConfirm={confirmModalConfig.onConfirm}
+                title={confirmModalConfig.title}
+                message={confirmModalConfig.message}
+                type={confirmModalConfig.type}
+                confirmText={confirmModalConfig.confirmText}
+                cancelText={confirmModalConfig.cancelText}
+                positionRect={confirmModalConfig.positionRect}
+            />
         </div>
     );
 };

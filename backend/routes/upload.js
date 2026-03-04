@@ -51,7 +51,7 @@ router.post('/documents', upload.array('documents', 5), (req, res) => {
 
         // Return array of Cloudinary URLs
         const fileUrls = req.files.map(file => ({
-            url: file.path, 
+            url: file.path,
             filename: file.originalname,
             size: file.size || 0
         }));
@@ -71,17 +71,10 @@ router.post('/documents', upload.array('documents', 5), (req, res) => {
 
 /**
  * POST /api/upload/videos
- * Upload video for a listing
+ * Upload video for a listing to Cloudinary
  */
-router.post('/videos', (req, res) => {
-    uploadVideos(req, res, (err) => {
-        if (err) {
-            return res.status(400).json({
-                success: false,
-                message: err.message
-            });
-        }
-
+router.post('/videos', upload.array('videos', 2), (req, res) => {
+    try {
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -89,11 +82,11 @@ router.post('/videos', (req, res) => {
             });
         }
 
-        // Return array of file URLs
+        // Return array of Cloudinary URLs
         const fileUrls = req.files.map(file => ({
-            url: getFullUrl(req, `/uploads/videos/${file.filename}`),
-            filename: file.originalname,
-            size: file.size
+            url: file.path,
+            filename: file.originalname || file.filename,
+            size: file.size || 0
         }));
 
         res.json({
@@ -101,7 +94,13 @@ router.post('/videos', (req, res) => {
             message: 'Video uploaded successfully',
             files: fileUrls
         });
-    });
+    } catch (err) {
+        console.error('SERVER VIDEO UPLOAD ERROR:', err);
+        return res.status(500).json({
+            success: false,
+            message: err.message
+        });
+    }
 });
 
 /**

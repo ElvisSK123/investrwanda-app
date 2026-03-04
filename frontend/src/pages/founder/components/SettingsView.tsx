@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Shield, LogOut } from 'lucide-react';
 import { userService } from '../../../services/userService';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 const SettingsView: React.FC = () => {
     const [settingsTab, setSettingsTab] = useState<'password' | 'delete'>('password');
@@ -8,37 +9,102 @@ const SettingsView: React.FC = () => {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [loading, setLoading] = useState(false);
 
+    // Confirmation Modals State
+    const [confirmModalConfig, setConfirmModalConfig] = useState<{
+        isOpen: boolean;
+        title: string;
+        message: React.ReactNode;
+        type: 'danger' | 'warning' | 'info' | 'success';
+        confirmText?: string;
+        cancelText?: string;
+        positionRect?: DOMRect | null;
+        onConfirm: () => void;
+    }>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'info',
+        onConfirm: () => { }
+    });
+
     const handlePasswordUpdate = async () => {
         if (passwords.new !== passwords.confirm) {
-            alert('New passwords do not match!');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Password Mismatch",
+                message: "New passwords do not match! Please check and try again.",
+                type: "warning",
+                confirmText: "Fix It",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
             return;
         }
         try {
             setLoading(true);
             await userService.changePassword(passwords.old, passwords.new);
-            alert('Password updated successfully!');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Password Updated",
+                message: "Your password has been changed successfully.",
+                type: "success",
+                confirmText: "Great",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
             setPasswords({ old: '', new: '', confirm: '' });
         } catch (error) {
-            alert('Failed to update password.');
+            setConfirmModalConfig({
+                isOpen: true,
+                title: "Update Failed",
+                message: "Failed to update password. Please check your old password and try again.",
+                type: "danger",
+                confirmText: "Close",
+                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+            });
         } finally {
             setLoading(false);
         }
     };
 
-    const handleDeleteAccount = async () => {
+    const handleDeleteAccount = async (e: React.MouseEvent) => {
         if (!confirmDelete) return;
-        if (confirm('Are you ABSOLUTELY sure? All your listings and data will be permanently removed.')) {
-            try {
-                setLoading(true);
-                await userService.deleteAccount();
-                alert('Account deleted successfully.');
-                userService.signOut();
-            } catch (error) {
-                alert('Failed to delete account.');
-            } finally {
-                setLoading(false);
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        setConfirmModalConfig({
+            isOpen: true,
+            title: "Delete Account",
+            message: "Are you ABSOLUTELY sure? This action is permanent. All your listings and data will be permanently removed.",
+            type: "danger",
+            confirmText: "Permanently Delete",
+            positionRect: rect,
+            onConfirm: async () => {
+                try {
+                    setLoading(true);
+                    await userService.deleteAccount();
+                    setConfirmModalConfig({
+                        isOpen: true,
+                        title: "Account Deleted",
+                        message: "Your account has been deleted successfully.",
+                        type: "success",
+                        confirmText: "Goodbye",
+                        onConfirm: () => {
+                            setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+                            userService.signOut();
+                        }
+                    });
+                } catch (error) {
+                    setConfirmModalConfig({
+                        isOpen: true,
+                        title: "Deletion Failed",
+                        message: "Failed to delete account. Please try again later.",
+                        type: "danger",
+                        confirmText: "Close",
+                        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+                    });
+                } finally {
+                    setLoading(false);
+                }
             }
-        }
+        });
     };
 
     return (
@@ -161,7 +227,7 @@ const SettingsView: React.FC = () => {
                                 </label>
 
                                 <button
-                                    onClick={handleDeleteAccount}
+                                    onClick={(e) => handleDeleteAccount(e)}
                                     disabled={!confirmDelete || loading}
                                     className="w-full py-4 bg-red-600 text-white rounded-xl font-bold text-sm hover:bg-red-700 shadow-xl shadow-red-500/20 transition-all disabled:opacity-50"
                                 >
@@ -172,6 +238,18 @@ const SettingsView: React.FC = () => {
                     )}
                 </div>
             </div>
+            {/* Confirmation Modal Overlay */}
+            <ConfirmModal
+                isOpen={confirmModalConfig.isOpen}
+                onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+                onConfirm={confirmModalConfig.onConfirm}
+                title={confirmModalConfig.title}
+                message={confirmModalConfig.message}
+                type={confirmModalConfig.type}
+                confirmText={confirmModalConfig.confirmText}
+                cancelText={confirmModalConfig.cancelText}
+                positionRect={confirmModalConfig.positionRect}
+            />
         </div>
     );
 };

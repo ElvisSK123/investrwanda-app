@@ -203,7 +203,7 @@ router.post('/login', async (req, res) => {
 
         // Update last login (non-critical)
         try {
-            await pool.query('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = $1', [user.id]);
+            await pool.query('UPDATE users SET last_login_at = CURRENT_TIMESTAMP, is_logged_in = TRUE WHERE id = $1', [user.id]);
         } catch (e) {
             console.warn('Could not update last_login_at:', e.message);
         }
@@ -254,6 +254,8 @@ router.post('/logout', authenticateToken, async (req, res) => {
 
         // Revoke all tokens for this user (optional, for "logout everywhere")
         // await pool.query('UPDATE refresh_tokens SET is_revoked = TRUE WHERE user_id = $1', [req.user.id]);
+
+        await pool.query('UPDATE users SET is_logged_in = FALSE WHERE id = $1', [req.user.id]);
 
         res.json({ success: true, message: 'Logged out successfully' });
     } catch (error) {

@@ -1,11 +1,12 @@
 import * as React from 'react';
+import elvisPic from '../../assets/elvis-pic.jpg';
 
 const About: React.FC = () => {
   const teamMembers = [
     {
       name: "Elvis Kagaba",
       role: "Software Engineer / Founder",
-      image: '../../assets/elvis-pic.jpg'
+      image: elvisPic
     }
   ];
 

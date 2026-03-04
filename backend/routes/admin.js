@@ -167,7 +167,7 @@ router.get('/users', async (req, res) => {
     const { role } = req.query;
     try {
         const pool = req.app.get('db');
-        let query = 'SELECT id, full_name, email, role, status, last_active_at, created_at, location FROM users WHERE 1=1';
+        let query = 'SELECT id, full_name, email, role, status, last_active_at, created_at, location, phone, is_logged_in FROM users WHERE 1=1';
         const params = [];
 
         if (role) {

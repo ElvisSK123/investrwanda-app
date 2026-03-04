@@ -13,6 +13,7 @@ import { API_BASE_URL } from '../../../services/api';
 import { formatCurrency } from '../../../utils/formatCurrency';
 import { dealService } from '../../../services/dealService';
 import { notificationService } from '../../../services/notificationService';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 interface ListingsViewProps {
   onNavigate?: (tab: string, data?: any) => void;
@@ -46,6 +47,24 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
     notes: ''
   });
   const statusMenuRef = useRef<HTMLDivElement>(null);
+
+  // Confirmation Modals State
+  const [confirmModalConfig, setConfirmModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: React.ReactNode;
+    type: 'danger' | 'warning' | 'info' | 'success';
+    confirmText?: string;
+    cancelText?: string;
+    positionRect?: DOMRect | null;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'info',
+    onConfirm: () => { }
+  });
 
   useEffect(() => {
     fetchListings();
@@ -131,7 +150,15 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
       if (selectedListing?.id === id) setSelectedListing(prev => prev ? { ...prev, status: newStatus } : null);
     } catch (err) {
       console.error('Failed to update status:', err);
-      alert('Failed to update status. Please try again.');
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Update Failed",
+        message: "Failed to update listing status. Please check your connection and try again.",
+        type: "danger",
+        confirmText: "Close",
+        positionRect: e.currentTarget.getBoundingClientRect(),
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -139,18 +166,38 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
 
   const handleDeleteListing = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm('Are you sure you want to permanently delete this listing? This cannot be undone.')) return;
-    setDeletingId(id);
-    try {
-      await listingService.deleteListing(id);
-      setListings(prev => prev.filter(l => l.id !== id));
-      if (selectedListing?.id === id) setSelectedListing(null);
-    } catch (error) {
-      console.error('Error deleting listing:', error);
-      alert('Failed to delete listing. Please try again.');
-    } finally {
-      setDeletingId(null);
-    }
+    const rect = e.currentTarget.getBoundingClientRect();
+
+    setConfirmModalConfig({
+      isOpen: true,
+      title: "Delete Listing",
+      message: "Are you sure you want to permanently delete this listing? This action cannot be undone and will remove all associated data.",
+      type: "danger",
+      confirmText: "Delete Listing",
+      positionRect: rect,
+      onConfirm: async () => {
+        setDeletingId(id);
+        try {
+          await listingService.deleteListing(id);
+          setListings(prev => prev.filter(l => l.id !== id));
+          if (selectedListing?.id === id) setSelectedListing(null);
+        } catch (error) {
+          console.error('Error deleting listing:', error);
+          setConfirmModalConfig({
+            isOpen: true,
+            title: "Delete Failed",
+            message: "An error occurred while trying to delete this listing.",
+            type: "danger",
+            confirmText: "Close",
+            positionRect: rect,
+            onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+          });
+        } finally {
+          setDeletingId(null);
+          setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
   };
 
   const handleViewPublic = (id: string, e?: React.MouseEvent) => {
@@ -180,11 +227,27 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
         });
         setShowDealModal(true);
       } else {
-        alert('No deal details found for this listing.');
+        setConfirmModalConfig({
+          isOpen: true,
+          title: "No Details",
+          message: "No deal details found for this listing.",
+          type: "info",
+          confirmText: "Understood",
+          positionRect: e?.currentTarget?.getBoundingClientRect(),
+          onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+        });
       }
     } catch (err) {
       console.error('Failed to fetch deal details:', err);
-      alert('Failed to load deal details. Please try again.');
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Load Error",
+        message: "Failed to load deal details. Please try again.",
+        type: "danger",
+        confirmText: "Close",
+        positionRect: e?.currentTarget?.getBoundingClientRect(),
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -220,7 +283,14 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
       fetchStats();
     } catch (err) {
       console.error('Failed to confirm deal:', err);
-      alert('Failed to confirm deal. Please check the investor details and try again.');
+      setConfirmModalConfig({
+        isOpen: true,
+        title: "Confirmation Failed",
+        message: "Failed to confirm deal. Please check the investor details and try again.",
+        type: "danger",
+        confirmText: "Try Again",
+        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -512,6 +582,18 @@ const ListingsView: React.FC<ListingsViewProps> = ({ onNavigate, searchTerm }) =
           </div>
         </div>
       )}
+      {/* Confirmation Modal Overlay */}
+      <ConfirmModal
+        isOpen={confirmModalConfig.isOpen}
+        onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModalConfig.onConfirm}
+        title={confirmModalConfig.title}
+        message={confirmModalConfig.message}
+        type={confirmModalConfig.type}
+        confirmText={confirmModalConfig.confirmText}
+        cancelText={confirmModalConfig.cancelText}
+        positionRect={confirmModalConfig.positionRect}
+      />
     </div>
   );
 };

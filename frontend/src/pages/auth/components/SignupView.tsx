@@ -4,6 +4,7 @@ import { authService } from '../../../services/authService';
 import { UserRole, User } from '../../../types';
 import { MapPin, User as UserIcon, Briefcase, Mail, Building, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
 import { COUNTRIES } from '../../../utils/countries';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 // ... existing imports ...
 // (Note: I'll adjust the imports in the actual replace call below)
 
@@ -29,6 +30,23 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
     businessLocation: ''
   });
 
+  // Confirmation Modals State
+  const [confirmModalConfig, setConfirmModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: React.ReactNode;
+    type: 'danger' | 'warning' | 'info' | 'success';
+    confirmText?: string;
+    cancelText?: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'info',
+    onConfirm: () => { }
+  });
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -43,6 +61,7 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
           password: formData.password,
           role: role,
           location: formData.country,
+          phone: formData.phone,
           businessName: formData.businessName,
           sector: formData.sector
         });
@@ -53,13 +72,29 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
         console.error('Signup failed:', error);
 
         if (error.response?.status === 409) {
-          alert('This email is already registered. Please log in instead.');
-          onSwitchToLogin(); // Automatically switch to login for better UX
+          setConfirmModalConfig({
+            isOpen: true,
+            title: "Already Registered",
+            message: "This email is already registered. Please log in instead to access your account.",
+            type: "warning",
+            confirmText: "Log In",
+            onConfirm: () => {
+              setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+              onSwitchToLogin();
+            }
+          });
           return;
         }
 
         const errorMessage = error.response?.data?.error || error.response?.data?.message || 'Signup failed. Please try again.';
-        alert(errorMessage);
+        setConfirmModalConfig({
+          isOpen: true,
+          title: "Signup Error",
+          message: errorMessage,
+          type: "danger",
+          confirmText: "Try Again",
+          onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+        });
       }
     }
   };
@@ -241,6 +276,18 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
           Log in
         </button>
       </div>
+
+      {/* Confirmation Modal Overlay */}
+      <ConfirmModal
+        isOpen={confirmModalConfig.isOpen}
+        onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModalConfig.onConfirm}
+        title={confirmModalConfig.title}
+        message={confirmModalConfig.message}
+        type={confirmModalConfig.type}
+        confirmText={confirmModalConfig.confirmText}
+        cancelText={confirmModalConfig.cancelText}
+      />
     </div>
   );
 };

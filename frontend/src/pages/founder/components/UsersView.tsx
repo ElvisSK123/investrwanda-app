@@ -2,16 +2,15 @@ import React, { useState, useEffect } from 'react';
 import {
     Search,
     MoreHorizontal,
-    UserX,
-    Key,
-    Mail,
     Filter,
-    Calendar
+    Calendar,
+    Phone
 } from 'lucide-react';
 import DataTable from './DataTable';
 import { User } from '../types';
 import { adminService } from '../../../services/adminService';
 import { messageService } from '../../../services/messageService';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 interface UsersViewProps {
     globalSearchTerm?: string;
@@ -21,6 +20,24 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
+
+    const [confirmModalConfig, setConfirmModalConfig] = useState<{
+        isOpen: boolean;
+        title: string;
+        message: React.ReactNode;
+        type: 'danger' | 'warning' | 'info' | 'success';
+        confirmText?: string;
+        cancelText?: string;
+        positionRect?: DOMRect | null;
+        onConfirm: () => void;
+    }>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'info',
+        positionRect: null,
+        onConfirm: () => { }
+    });
 
     useEffect(() => {
         const fetchUsers = async () => {
@@ -34,8 +51,9 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
                     name: u.full_name || u.name || 'Unknown',
                     email: u.email,
                     role: (u.role as any) || 'Reviewer',
-                    status: u.status || 'Active',
+                    status: (u.is_logged_in === true) ? 'Active' : 'Offline',
                     location: u.location || 'N/A',
+                    phone: u.phone_number || u.phone || 'Not provided',
                     joinedDate: new Date(u.created_at || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
                     badge: u.role === 'admin' ? 'Official' : undefined
                 }));
@@ -109,59 +127,40 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
                 <div className="flex items-center gap-1">
                     <button
                         className="p-2 hover:bg-slate-100 rounded-lg text-slate-400"
-                        title="Reset Password"
-                        onClick={async () => {
-                            if (confirm(`Send a password reset link to ${u.email}?`)) {
-                                const res = await adminService.resetPassword(u.id);
-                                if (res.success !== false) alert('Reset link sent successfully!');
-                                else alert('Failed to send reset link: ' + (res.message || 'Unknown error'));
-                            }
+                        title="View Mobile Number"
+                        onClick={(e) => {
+                            const mobile = (u as any).phone || 'Not provided';
+                            setConfirmModalConfig({
+                                isOpen: true,
+                                title: "Mobile Number",
+                                message: `Mobile Number for ${u.name}: ${mobile}`,
+                                type: "info",
+                                confirmText: "Close",
+                                cancelText: "Back",
+                                positionRect: e.currentTarget.getBoundingClientRect(),
+                                onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
+                            });
                         }}
                     >
-                        <Key size={16} />
-                    </button>
-                    <button
-                        className="p-2 hover:bg-slate-100 rounded-lg text-slate-400"
-                        title="Send Email"
-                        onClick={async () => {
-                            const content = prompt(`Enter message for ${u.name}:`);
-                            if (content) {
-                                try {
-                                    await messageService.sendMessage({
-                                        receiver_id: parseInt(u.id),
-                                        subject: 'Institutional Message from InvestRwanda',
-                                        content: content
-                                    });
-                                    alert('Email sent successfully!');
-                                } catch (e) {
-                                    alert('Failed to send email.');
-                                }
-                            }
-                        }}
-                    >
-                        <Mail size={16} />
-                    </button>
-                    <button
-                        className="p-2 hover:bg-rose-50 rounded-lg text-rose-400"
-                        title={u.status === 'Active' ? "Suspend Account" : "Activate Account"}
-                        onClick={async () => {
-                            if (confirm(`Are you sure you want to ${u.status === 'Active' ? 'suspend' : 'activate'} this user?`)) {
-                                const newStatus = u.status === 'Active' ? 'Suspended' : 'Active';
-                                await adminService.updateUserStatus(u.id, newStatus);
-                                setUsers(users.map(user => user.id === u.id ? { ...user, status: newStatus as any } : user));
-                            }
-                        }}
-                    >
-                        <UserX size={16} />
+                        <Phone size={16} />
                     </button>
                     <button
                         className="p-2 hover:bg-red-50 rounded-lg text-red-500"
                         title="Delete User"
-                        onClick={async () => {
-                            if (confirm('Are you sure you want to permanently delete this user?')) {
-                                await adminService.deleteUser(u.id);
-                                setUsers(users.filter(user => user.id !== u.id));
-                            }
+                        onClick={(e) => {
+                            setConfirmModalConfig({
+                                isOpen: true,
+                                title: "Delete User",
+                                message: "Are you sure you want to permanently delete this user? This cannot be undone.",
+                                type: "danger",
+                                confirmText: "Delete",
+                                positionRect: e.currentTarget.getBoundingClientRect(),
+                                onConfirm: async () => {
+                                    await adminService.deleteUser(u.id);
+                                    setUsers(prevUsers => prevUsers.filter(user => user.id !== u.id));
+                                    setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+                                }
+                            });
                         }}
                     >
                         <MoreHorizontal size={16} className="rotate-90" />
@@ -220,6 +219,18 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
                     columns={columns}
                 />
             </div>
+
+            <ConfirmModal
+                isOpen={confirmModalConfig.isOpen}
+                onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+                onConfirm={confirmModalConfig.onConfirm}
+                title={confirmModalConfig.title}
+                message={confirmModalConfig.message}
+                type={confirmModalConfig.type}
+                confirmText={confirmModalConfig.confirmText}
+                cancelText={confirmModalConfig.cancelText}
+                positionRect={confirmModalConfig.positionRect}
+            />
         </div>
     );
 };

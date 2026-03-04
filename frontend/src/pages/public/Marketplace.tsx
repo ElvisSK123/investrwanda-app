@@ -107,7 +107,7 @@ const Marketplace: React.FC = () => {
                   <div className="relative z-20 flex flex-col h-full">
                     <div className="absolute top-0 left-0 pt-4 pl-4 z-40">
                       <span className="bg-blue-600/90 backdrop-blur-md text-[9.5px] font-extrabold tracking-widest px-3 py-1.5 rounded-xl text-white border border-blue-600/50">
-                        {listing.category}
+                        {listing.investmentType}
                       </span>
                     </div>
 
@@ -131,16 +131,16 @@ const Marketplace: React.FC = () => {
                       </div>
 
                       <p className="text-slate-200 text-xs font-medium leading-relaxed line-clamp-2 italic opacity-90">
-                        "{listing.description || '-'}"
+                        "{listing.pitchContent || listing.description || '-'}"
                       </p>
 
                       <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4">
                         <div>
-                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1 uppercase">Target</span>
-                          <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(listing.asking || 0)}</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">Target</span>
+                          <span className="text-[1.1rem] font-extrabold text-white tracking-tighter">{formatCurrency(listing.fundingNeeded || listing.asking || 0)}</span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1 uppercase">ROI</span>
+                          <span className="text-[9px] font-extrabold text-slate-400 tracking-widest block mb-1">ROI</span>
                           <span className="text-[1.1rem] font-extrabold text-emerald-400 tracking-tighter">
                             {listing.roi ? (listing.roi.toString().split(' ')[0].includes('%') ? listing.roi.toString().split(' ')[0] : `${listing.roi.toString().split(' ')[0]}%`) : '-'}
                           </span>

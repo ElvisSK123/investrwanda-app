@@ -14,8 +14,9 @@ const storage = new CloudinaryStorage({
     cloudinary: cloudinary,
     params: {
         folder: 'investrwanda_uploads', // The folder inside your Cloudinary where images go
-        allowedFormats: ['jpg', 'png', 'jpeg', 'webp'],
-        transformation: [{ width: 1000, height: 1000, crop: 'limit' }] // Resize huge images
+        resource_type: 'auto', // Cloudinary 'auto' detects if it's an image, video, or raw file
+        allowedFormats: ['jpg', 'png', 'jpeg', 'webp', 'mp4', 'mov', 'avi', 'mkv', 'pdf', 'doc', 'docx'],
+        // transformation: [{ width: 1000, height: 1000, crop: 'limit' }] // Removed to not corrupt non-images
     }
 });
 

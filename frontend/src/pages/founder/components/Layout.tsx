@@ -21,6 +21,7 @@ import { API_BASE_URL } from '../../../services/api';
 import { authService } from '../../../services/authService';
 import { websocketService } from '../../../services/websocketService';
 import { DashboardTab } from '../types';
+import { ConfirmModal } from '../../../components/ConfirmModal';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -37,6 +38,24 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, sear
   const profileRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
+  // Confirmation Modals State
+  const [confirmModalConfig, setConfirmModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: React.ReactNode;
+    type: 'danger' | 'warning' | 'info' | 'success';
+    confirmText?: string;
+    cancelText?: string;
+    positionRect?: DOMRect | null;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'info',
+    onConfirm: () => { }
+  });
+
   useEffect(() => {
     const loadUser = () => {
       const storedUser = localStorage.getItem('invest_rwanda_user');
@@ -51,7 +70,16 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, sear
   }, []);
 
   const handleLogout = () => {
-    authService.logout();
+    setConfirmModalConfig({
+      isOpen: true,
+      title: "Confirm Logout",
+      message: "Are you sure you want to sign out of the external portal?",
+      type: "danger",
+      confirmText: "Logout",
+      onConfirm: () => {
+        authService.logout();
+      }
+    });
   };
 
   // Close dropdowns when clicking outside
@@ -475,6 +503,19 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, sear
         <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 lg:p-8">
           {children}
         </div>
+
+        {/* Global Confirmation Modal */}
+        <ConfirmModal
+          isOpen={confirmModalConfig.isOpen}
+          onClose={() => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))}
+          onConfirm={confirmModalConfig.onConfirm}
+          title={confirmModalConfig.title}
+          message={confirmModalConfig.message}
+          type={confirmModalConfig.type}
+          confirmText={confirmModalConfig.confirmText}
+          cancelText={confirmModalConfig.cancelText}
+          positionRect={confirmModalConfig.positionRect}
+        />
       </main>
     </div>
   );
