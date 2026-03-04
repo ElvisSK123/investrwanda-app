@@ -12,7 +12,7 @@ const InvestorLayout: React.FC = () => {
                 <Outlet />
             </div>
             <footer className="bg-white py-6 mt-auto">
-                <div className="flex flex-col md:flex-row items-center justify-center pt-10 space-y-4 md:space-y-0 text-sm text-slate-900 font-bold tracking-tight">
+                <div className="flex flex-col md:flex-row items-center justify-center pt-4 space-y-4 md:space-y-0 text-sm text-slate-900 font-bold tracking-tight">
                     <p>© 2026 InvestRwanda Marketplace. All rights reserved.</p>
                 </div>
             </footer>

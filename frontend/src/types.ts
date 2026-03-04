@@ -29,7 +29,8 @@ export enum AppView {
     HOW_IT_WORKS = 'HOW_IT_WORKS',
     WHY_RWANDA = 'WHY_RWANDA',
     PRIVACY_POLICY = 'PRIVACY_POLICY',
-    TERMS_AND_CONDITIONS = 'TERMS_AND_CONDITIONS'
+    TERMS_AND_CONDITIONS = 'TERMS_AND_CONDITIONS',
+    FAQ = 'FAQ'
 }
 
 export interface GalleryItem {

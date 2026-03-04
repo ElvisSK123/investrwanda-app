@@ -87,7 +87,7 @@ const InvestorDashboard: React.FC = () => {
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
   const [activeView, setActiveView] = useState<ViewType>('dashboard');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
+  const itemsPerPage = 16;
   const [isSectorDropdownOpen, setIsSectorDropdownOpen] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
@@ -519,6 +519,10 @@ const InvestorDashboard: React.FC = () => {
     localStorage.removeItem('invest_rwanda_recent_opportunities');
   };
 
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
@@ -1547,23 +1551,29 @@ const InvestorDashboard: React.FC = () => {
                 {filteredOpportunities.length > 0 ? (
                   <div className="space-y-12">
                     {(() => {
-                      const pageItems = filteredOpportunities.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-                      const activeOpts = pageItems.filter(opt => opt.status !== 'Deal Closed');
-                      const pastOpts = pageItems.filter(opt => opt.status === 'Deal Closed');
+                      const allActive = filteredOpportunities.filter(opt => opt.status !== 'Deal Closed');
+                      const allPast = filteredOpportunities.filter(opt => opt.status === 'Deal Closed');
+
+                      // Unified list: Active first, then Past
+                      const sortedDeals = [...allActive, ...allPast];
+                      const pageItems = sortedDeals.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+                      const activeOnPage = pageItems.filter(opt => opt.status !== 'Deal Closed');
+                      const pastOnPage = pageItems.filter(opt => opt.status === 'Deal Closed');
 
                       return (
                         <>
-                          {activeOpts.length > 0 && (
+                          {activeOnPage.length > 0 && (
                             <div className="animate-slide-right">
                               <h2 className="text-xl font-black mb-6 flex items-center">
                                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-400 mr-2">
                                   Active
                                 </span>
                                 <span className="text-slate-900">Opportunities</span>
-                                <span className="ml-3 px-2.5 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">{activeOpts.length}</span>
+                                <span className="ml-3 px-2.5 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">{allActive.length}</span>
                               </h2>
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                                {activeOpts.map((opt) => {
+                                {activeOnPage.map((opt) => {
                                   const isSaved = savedIds.has(opt.id);
                                   return (
                                     <div
@@ -1632,17 +1642,17 @@ const InvestorDashboard: React.FC = () => {
                             </div>
                           )}
 
-                          {pastOpts.length > 0 && (
+                          {pastOnPage.length > 0 && (
                             <div className="animate-slide-right pt-6">
                               <h2 className="text-xl font-black mb-6 flex items-center">
                                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-400 mr-2">
                                   Past
                                 </span>
                                 <span className="text-slate-900">Opportunities</span>
-                                <span className="ml-3 px-2.5 py-1 bg-slate-200 text-slate-600 text-xs rounded-full">{pastOpts.length}</span>
+                                <span className="ml-3 px-2.5 py-1 bg-slate-200 text-slate-600 text-xs rounded-full">{allPast.length}</span>
                               </h2>
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                                {pastOpts.map((opt) => {
+                                {pastOnPage.map((opt) => {
                                   const isSaved = savedIds.has(opt.id);
                                   return (
                                     <div

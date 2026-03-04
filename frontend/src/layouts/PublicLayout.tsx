@@ -28,6 +28,7 @@ const PublicLayout: React.FC = () => {
                 break;
             case AppView.PRIVACY_POLICY: navigate('/privacy-policy'); window.scrollTo(0, 0); break;
             case AppView.TERMS_AND_CONDITIONS: navigate('/terms-and-conditions'); window.scrollTo(0, 0); break;
+            case AppView.FAQ: navigate('/FAQ'); window.scrollTo(0, 0); break;
         }
     };
 

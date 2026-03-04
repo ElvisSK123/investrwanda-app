@@ -11,6 +11,7 @@ import { User } from '../types';
 import { adminService } from '../../../services/adminService';
 import { messageService } from '../../../services/messageService';
 import { ConfirmModal } from '../../../components/ConfirmModal';
+import { websocketService } from '../../../services/websocketService';
 
 interface UsersViewProps {
     globalSearchTerm?: string;
@@ -51,7 +52,7 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
                     name: u.full_name || u.name || 'Unknown',
                     email: u.email,
                     role: (u.role as any) || 'Reviewer',
-                    status: (u.is_logged_in === true) ? 'Active' : 'Offline',
+                    status: (u.is_logged_in === true) ? 'Online' : 'Offline',
                     location: u.location || 'N/A',
                     phone: u.phone_number || u.phone || 'Not provided',
                     joinedDate: new Date(u.created_at || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
@@ -66,6 +67,50 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
         };
 
         fetchUsers();
+
+        // WebSocket logic (outside fetchUsers but inside useEffect)
+        if (websocketService.isConnected()) {
+            console.log('[UsersView] WebSocket already connected, fetching online users');
+            websocketService.getOnlineUsers();
+        }
+
+        const handleConnect = () => {
+            console.log('[UsersView] WebSocket connected, fetching online users');
+            websocketService.getOnlineUsers();
+        };
+
+        const handleUserOnline = (data: { userId: number; full_name: string }) => {
+            console.log('[UsersView] User online:', data.userId);
+            setUsers(prev => prev.map(u =>
+                u.id === String(data.userId) ? { ...u, status: 'Online' } : u
+            ));
+        };
+
+        const handleUserOffline = (data: { userId: number }) => {
+            console.log('[UsersView] User offline:', data.userId);
+            setUsers(prev => prev.map(u =>
+                u.id === String(data.userId) ? { ...u, status: 'Offline' } : u
+            ));
+        };
+
+        const handleOnlineUsers = (userIds: number[]) => {
+            console.log('[UsersView] Received online users list:', userIds);
+            setUsers(prev => prev.map(u =>
+                userIds.includes(Number(u.id)) ? { ...u, status: 'Online' } : { ...u, status: 'Offline' }
+            ));
+        };
+
+        websocketService.on('connect', handleConnect);
+        websocketService.onUserOnline(handleUserOnline);
+        websocketService.onUserOffline(handleUserOffline);
+        websocketService.on('online_users', handleOnlineUsers);
+
+        return () => {
+            websocketService.off('connect', handleConnect);
+            websocketService.off('user_online', handleUserOnline);
+            websocketService.off('user_offline', handleUserOffline);
+            websocketService.off('online_users', handleOnlineUsers);
+        };
     }, []);
 
     const columns = [
@@ -95,14 +140,17 @@ const UsersView: React.FC<UsersViewProps> = ({ globalSearchTerm }) => {
         },
         {
             header: 'Status',
-            accessor: (u: User) => (
-                <div className="flex items-center gap-2">
-                    <div className={`w-1.5 h-1.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`}></div>
-                    <span className={`text-xs font-bold ${u.status === 'Active' ? 'text-emerald-600' : 'text-slate-500'}`}>
-                        {u.status}
-                    </span>
-                </div>
-            )
+            accessor: (u: User) => {
+                const isOnline = u.status === 'Online' || u.status === 'Active';
+                return (
+                    <div className="flex items-center gap-2">
+                        <div className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`}></div>
+                        <span className={`text-xs font-bold ${isOnline ? 'text-emerald-600' : 'text-slate-500'}`}>
+                            {isOnline ? 'Online' : 'Offline'}
+                        </span>
+                    </div>
+                );
+            }
         },
         {
             header: 'Country',

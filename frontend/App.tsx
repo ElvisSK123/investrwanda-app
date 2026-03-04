@@ -15,6 +15,7 @@ import About from './src/pages/public/About';
 import PrivacyPolicy from './src/pages/public/PrivacyPolicy';
 import TermsAndConditions from './src/pages/public/TermsAndConditions';
 import AuthPage from './src/pages/auth/AuthPage';
+import FAQ from './src/components/FAQ';
 
 // Founder Pages
 import FounderDashboard from './src/pages/founder/Dashboard';
@@ -215,6 +216,7 @@ const App: React.FC = () => {
           <Route path="about" element={<About />} />
           <Route path="privacy-policy" element={<PrivacyPolicy />} />
           <Route path="terms-and-conditions" element={<TermsAndConditions />} />
+          <Route path="FAQ" element={<FAQ />} />
         </Route>
 
         <Route path="/auth" element={<AuthPage />} />

@@ -126,7 +126,7 @@ export interface User {
   name: string;
   email: string;
   role: 'Admin' | 'Reviewer' | 'Compliance Officer' | 'Founder' | 'Investor'; // Updated role types
-  status: 'Active' | 'Inactive' | 'Suspended';
+  status: 'Active' | 'Inactive' | 'Suspended' | 'Online' | 'Offline';
   joinedDate: string;
   location?: string;
   badge?: string;
