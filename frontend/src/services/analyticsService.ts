@@ -22,7 +22,7 @@ export interface FounderStats {
 
 export const analyticsService = {
     getFounderStats: async (): Promise<FounderStats> => {
-        return await apiClient.get('/analytics/founder');
+        return await apiClient.get(`/analytics/founder?t=${Date.now()}`);
     },
     trackDealConfirmation: async (listingId: string, amount: number): Promise<any> => {
         return await apiClient.post('/analytics/track-deal', { listingId, amount });

@@ -22,7 +22,7 @@ const Marketplace: React.FC = () => {
       setError(null);
       const response = await listingService.getAllListings();
       if (response && Array.isArray(response.listings)) {
-        setListings(response.listings.filter((l: Listing) => l.status !== 'Deal Closed'));
+        setListings(response.listings.filter((l: Listing) => l.status !== 'Deal Closed').slice(0, 4));
       } else {
         setError('Failed to load listings');
       }

@@ -582,16 +582,30 @@ const runInvestmentsMigration = async () => {
     }
 };
 
+const runListingsMigration = async () => {
+    try {
+        await pool.query(`
+            ALTER TABLE listings ADD COLUMN IF NOT EXISTS timeline_milestone TEXT;
+            ALTER TABLE listings ADD COLUMN IF NOT EXISTS revenue_model TEXT;
+        `);
+        console.log('Listings migration check complete');
+    } catch (err) {
+        console.error('Listings migration warning:', err.message);
+    }
+};
+
 if (process.env.NODE_ENV !== 'production') {
     server.listen(PORT, async () => {
         console.log(`Server running on port ${PORT}`);
         console.log(`API available at http://localhost:${PORT}`);
         console.log(`WebSocket server ready`);
         await runInvestmentsMigration();
+        await runListingsMigration();
     });
 } else {
     // In production (Vercel), we manually trigger the migration here
     runInvestmentsMigration().catch(console.error);
+    runListingsMigration().catch(console.error);
 }
 
 module.exports = app;

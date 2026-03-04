@@ -108,6 +108,8 @@ export interface Opportunity {
     founderId?: number;
     founderName?: string;
     founderBio?: string;
+    timelineMilestone?: string;
+    revenueModel?: string;
 }
 
 export enum RiskLevel {

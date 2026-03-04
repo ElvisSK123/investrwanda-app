@@ -113,7 +113,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, sear
         const token = localStorage.getItem('invest_rwanda_token');
         if (!token) return;
 
-        const response = await fetch(`${API_BASE_URL}/notifications`, {
+        const response = await fetch(`${API_BASE_URL}/notifications?t=${Date.now()}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 

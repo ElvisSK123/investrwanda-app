@@ -23,7 +23,7 @@ export const meetingService = {
      * Get all meetings for the current user
      */
     getMeetings: async (params: { upcoming?: boolean; status?: string } = {}): Promise<{ meetings: Meeting[] }> => {
-        const response = await apiClient.get('/meetings', { params }) as any;
+        const response = await apiClient.get('/meetings', { params: { ...params, t: Date.now() } }) as any;
         return response;
     },
 
@@ -61,7 +61,7 @@ export const meetingService = {
      * Get meeting by ID
      */
     getMeetingById: async (id: string): Promise<Meeting> => {
-        const response = await apiClient.get(`/meetings/${id}`) as any;
+        const response = await apiClient.get(`/meetings/${id}?t=${Date.now()}`) as any;
         return response;
     },
 
@@ -85,7 +85,7 @@ export const meetingService = {
      * Get available meeting slots for a founder
      */
     getAvailableMeetings: async (founderId: string | number): Promise<{ meetings: Meeting[] }> => {
-        const response = await apiClient.get(`/meetings/available/${founderId}`) as any;
+        const response = await apiClient.get(`/meetings/available/${founderId}?t=${Date.now()}`) as any;
         return response;
     },
 

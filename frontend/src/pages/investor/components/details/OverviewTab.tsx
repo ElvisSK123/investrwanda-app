@@ -68,6 +68,9 @@ export const OverviewTab: React.FC<Props> = ({ data }) => {
                 <Accordion title="Expansion Vision">
                     {data.expansionVision}
                 </Accordion>
+                <Accordion title="Timeline & Milestones">
+                    {data.timelineMilestone}
+                </Accordion>
             </div>
         </div>
     );

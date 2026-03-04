@@ -74,7 +74,7 @@ const ProfileView: React.FC = () => {
             const token = localStorage.getItem('invest_rwanda_token');
             if (!token) return;
 
-            const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            const response = await fetch(`${API_BASE_URL}/auth/me?t=${Date.now()}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
@@ -104,7 +104,7 @@ const ProfileView: React.FC = () => {
                 return;
             }
 
-            const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            const response = await fetch(`${API_BASE_URL}/auth/me?t=${Date.now()}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',

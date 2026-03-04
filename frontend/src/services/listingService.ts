@@ -51,6 +51,8 @@ export interface CreateListingData {
     breakEvenTimeline?: string;
     useOfFunds?: string;
     reportingFrequency?: string;
+    timelineMilestone?: string;
+    revenueModel?: string;
     founderName?: string;
     founderEmail?: string;
     founderPhone?: string;
@@ -87,7 +89,7 @@ const normalizeListing = (listing: any): Listing => {
 
     const imageUrl = getFullImageUrl(rawImageUrl);
 
-    return {
+    const normalizedListing = {
         ...listing,
         id: String(listing.id),
         title: listing.title || '',
@@ -138,6 +140,8 @@ const normalizeListing = (listing: any): Listing => {
         breakEvenTimeline: listing.break_even_timeline || listing.breakEvenTimeline || '',
         useOfFunds: listing.use_of_funds || listing.useOfFunds || '',
         reportingFrequency: listing.reporting_frequency || listing.reportingFrequency || '',
+        timelineMilestone: listing.timeline_milestone || listing.timelineMilestone || '',
+        revenueModel: listing.revenue_model || listing.revenueModel || '',
 
         financials: {
             revenue: listing.annual_revenue || listing.annualRevenue || listing.revenue || '',
@@ -196,18 +200,29 @@ const normalizeListing = (listing: any): Listing => {
             skills: Array.isArray(member.skills) ? member.skills : (member.skills ? member.skills.split(',') : [])
         }))
     };
+
+    // Debug log to check if internal fields are present
+    if (normalizedListing.timelineMilestone || normalizedListing.revenueModel) {
+        console.log('Normalized listing with new fields:', {
+            id: normalizedListing.id,
+            timelineMilestone: normalizedListing.timelineMilestone,
+            revenueModel: normalizedListing.revenueModel
+        });
+    }
+
+    return normalizedListing;
 };
 
 export const listingService = {
     getAllListings: async (filters: ListingFilters = {}): Promise<{ listings: Listing[] }> => {
-        const response = await apiClient.get('/listings', { params: filters }) as any;
+        const response = await apiClient.get('/listings', { params: { ...filters, t: Date.now() } }) as any;
         return {
             listings: (response.listings || []).map(normalizeListing)
         };
     },
 
     getFounderListings: async (founderId: number | string): Promise<{ success: boolean; listings: Listing[] }> => {
-        const response = await apiClient.get(`/listings/founder/${founderId}`) as any;
+        const response = await apiClient.get(`/listings/founder/${founderId}?t=${Date.now()}`) as any;
         return {
             success: true,
             listings: (response.listings || []).map(normalizeListing)
@@ -215,7 +230,7 @@ export const listingService = {
     },
 
     getListingById: async (id: string): Promise<Listing> => {
-        const response = await apiClient.get(`/listings/${id}`) as any;
+        const response = await apiClient.get(`/listings/${id}?t=${Date.now()}`) as any;
         return normalizeListing(response.listing || response);
     },
 
@@ -250,7 +265,7 @@ export const listingService = {
      * Get all saved listings for the current user
      */
     getSavedListings: async (): Promise<{ saved_listings: any[] }> => {
-        const response = await apiClient.get('/saved-listings') as any;
+        const response = await apiClient.get('/saved-listings', { params: { t: Date.now() } }) as any;
         return response;
     },
 

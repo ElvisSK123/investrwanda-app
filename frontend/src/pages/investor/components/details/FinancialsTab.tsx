@@ -35,8 +35,18 @@ export const FinancialsTab: React.FC<Props> = ({ data }) => {
                 ))}
             </div>
 
-            {/* Use of Funds Section */}
-            {data.financials.useOfFunds && data.financials.useOfFunds.length > 0 && (
+            {/* Revenue Model Section */}
+            {data.revenueModel && (
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 className="text-lg font-bold mb-4 text-gray-800">Revenue Model</h3>
+                    <p className="text-gray-600 leading-relaxed whitespace-pre-wrap">
+                        {data.revenueModel}
+                    </p>
+                </div>
+            )}
+
+            {/* Allocation of Funds Section */}
+            {(data.financials.useOfFunds && data.financials.useOfFunds.length > 0) ? (
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                     <h3 className="text-lg font-bold mb-6 text-gray-800">Allocation of Funds</h3>
                     <div className="space-y-6">
@@ -56,7 +66,14 @@ export const FinancialsTab: React.FC<Props> = ({ data }) => {
                         ))}
                     </div>
                 </div>
-            )}
+            ) : data.useOfFunds ? (
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 className="text-lg font-bold mb-4 text-gray-800">Allocation of Funds</h3>
+                    <p className="text-gray-600 leading-relaxed whitespace-pre-wrap">
+                        {data.useOfFunds}
+                    </p>
+                </div>
+            ) : null}
         </div>
     );
 };

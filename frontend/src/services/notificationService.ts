@@ -16,7 +16,7 @@ export const notificationService = {
      * Get all notifications for the current user
      */
     getNotifications: async (): Promise<Notification[]> => {
-        const response: any = await apiClient.get('/notifications');
+        const response: any = await apiClient.get(`/notifications?t=${Date.now()}`);
         // Handle both array and object responses
         if (Array.isArray(response)) return response;
         if (response.notifications && Array.isArray(response.notifications)) return response.notifications;

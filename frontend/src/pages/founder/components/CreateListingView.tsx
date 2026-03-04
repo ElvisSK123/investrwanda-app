@@ -38,6 +38,8 @@ const INITIAL_DATA: InvestmentFormData = {
     structureType: '',
     useOfFunds: '',
     reportingFrequency: '',
+    timelineMilestone: '',
+    revenueModel: '',
     coverImage: null,
     galleryImages: [],
     landPhotos: [],
@@ -125,6 +127,8 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
             structureType: listing.structureType || listing.structure_type || '',
             useOfFunds: listing.useOfFunds || listing.use_of_funds || '',
             reportingFrequency: listing.reportingFrequency || listing.reporting_frequency || '',
+            timelineMilestone: listing.timelineMilestone || listing.timeline_milestone || '',
+            revenueModel: listing.revenueModel || listing.revenue_model || '',
             // Existing media URLs for edit preview
             existingCoverImageUrl: listing.image || listing.coverImageUrl || '',
             existingGalleryUrls: galleryUrls,
@@ -194,6 +198,8 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 structureType: formData.structureType,
                 useOfFunds: formData.useOfFunds,
                 reportingFrequency: formData.reportingFrequency,
+                timelineMilestone: formData.timelineMilestone,
+                revenueModel: formData.revenueModel,
                 status: 'Draft'
             };
 
@@ -283,6 +289,8 @@ const CreateListingView: React.FC<CreateListingViewProps> = ({ onBack, editListi
                 structureType: formData.structureType,
                 useOfFunds: formData.useOfFunds,
                 reportingFrequency: formData.reportingFrequency,
+                timelineMilestone: formData.timelineMilestone,
+                revenueModel: formData.revenueModel,
                 // Only include media URLs if new files were uploaded (avoids overwriting existing with empty string)
                 ...(coverImageUrl ? { coverImageUrl } : {}),
                 ...(pitchVideoUrl ? { pitchVideoUrl } : {}),

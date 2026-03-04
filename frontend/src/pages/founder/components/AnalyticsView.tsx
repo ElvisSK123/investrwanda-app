@@ -25,6 +25,9 @@ const AnalyticsView: React.FC = () => {
   const [founderAnalytics, setFounderAnalytics] = React.useState<any>({});
   const [loading, setLoading] = React.useState(true);
 
+  const [filterYear, setFilterYear] = React.useState(new Date().getFullYear().toString());
+  const [filterMonth, setFilterMonth] = React.useState('All');
+
   React.useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -40,7 +43,7 @@ const AnalyticsView: React.FC = () => {
         // 2. Fetch founder-specific analytics (views, saves, inquiries, chart data)
         const token = localStorage.getItem('invest_rwanda_token');
         if (token) {
-          const res = await fetch(`${API_BASE_URL}/analytics/founder`, {
+          const res = await fetch(`${API_BASE_URL}/analytics/founder?year=${filterYear}&month=${filterMonth}&t=${Date.now()}`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (res.ok) {
@@ -59,7 +62,7 @@ const AnalyticsView: React.FC = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [filterYear, filterMonth]);
 
   const COLORS = ['#2563eb', '#6366f1', '#8b5cf6', '#a855f7', '#ec4899'];
 
@@ -108,20 +111,32 @@ const AnalyticsView: React.FC = () => {
       {/* Ecosystem Growth + Conversion Pipelines */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-xl">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
             <div>
-              <h3 className="text-lg font-black text-slate-900 tracking-tight">Capital Deployment</h3>
-              <p className="text-xs text-slate-400 font-bold tracking-widest mt-1">Investment & Funding Trends</p>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight">Activity Overviews</h3>
             </div>
-            <div className="flex gap-4">
-              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                <div className="w-2 h-2 rounded-full bg-blue-600"></div> Views
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+              <div className="flex gap-2">
+                <select
+                  className="bg-slate-50 border border-slate-200 text-xs sm:text-sm rounded-lg px-2 py-1 outline-none font-bold text-slate-600 cursor-pointer"
+                  value={filterYear}
+                  onChange={e => setFilterYear(e.target.value)}
+                >
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                  <option value="2027">2027</option>
+                </select>
               </div>
-              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                <div className="w-2 h-2 rounded-full bg-slate-300"></div> Saves
-              </div>
-              <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                <div className="w-2 h-2 rounded-full bg-emerald-500"></div> Deals
+              <div className="flex gap-4">
+                <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                  <div className="w-2 h-2 rounded-full bg-blue-600"></div> Views
+                </div>
+                <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                  <div className="w-2 h-2 rounded-full bg-slate-300"></div> Saves
+                </div>
+                <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div> Deals
+                </div>
               </div>
             </div>
           </div>

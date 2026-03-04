@@ -116,6 +116,8 @@ export interface Listing {
 
     // High-Fidelity Sync Fields
     structureType?: string;
+    timelineMilestone?: string;
+    revenueModel?: string;
     revenueYear1?: string;
     revenueYear2?: string;
     revenueYear3?: string;

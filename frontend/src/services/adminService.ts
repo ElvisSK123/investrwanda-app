@@ -16,7 +16,7 @@ export const adminService = {
     },
     getStats: async () => {
         try {
-            const response = await apiClient.get('/admin/stats') as any;
+            const response = await apiClient.get('/admin/stats', { params: { t: Date.now() } }) as any;
             return response;
         } catch (error: any) {
             return { success: false, message: error.response?.data?.message || 'Failed to fetch stats' };
@@ -25,7 +25,7 @@ export const adminService = {
 
     getUsers: async (role?: string) => {
         try {
-            const response = await apiClient.get('/admin/users', { params: { role } }) as any;
+            const response = await apiClient.get('/admin/users', { params: { role, t: Date.now() } }) as any;
             return response;
         } catch (error: any) {
             return { success: false, message: error.response?.data?.message || 'Failed to fetch users' };
@@ -34,7 +34,7 @@ export const adminService = {
 
     getKYCVerifications: async () => {
         try {
-            const response = await apiClient.get('/admin/kyc') as any;
+            const response = await apiClient.get('/admin/kyc', { params: { t: Date.now() } }) as any;
             return response;
         } catch (error: any) {
             return { success: false, message: error.response?.data?.message || 'Failed to fetch KYC' };
@@ -43,7 +43,7 @@ export const adminService = {
 
     getMeetings: async () => {
         try {
-            const response = await apiClient.get('/admin/meetings') as any;
+            const response = await apiClient.get('/admin/meetings', { params: { t: Date.now() } }) as any;
             return response;
         } catch (error: any) {
             return { success: false, message: error.response?.data?.message || 'Failed to fetch meetings' };

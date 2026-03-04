@@ -292,10 +292,21 @@ const InvestorDashboard: React.FC = () => {
     });
   };
 
-  const handleBookMeeting = () => {
+  const handleBookMeeting = (e?: React.MouseEvent) => {
     if (!selectedOpportunity) return;
-    // Redirects the investor straight to the Google Calendar Appointment Scheduling page
-    window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
+    const rect = e?.currentTarget?.getBoundingClientRect();
+    setConfirmModalConfig({
+      isOpen: true,
+      title: "Book a Meeting",
+      message: `You are about to book a meeting regarding "${selectedOpportunity.title}". This will open Google Calendar in a new tab to schedule the appointment.`,
+      type: "info",
+      confirmText: "Proceed",
+      positionRect: rect || null,
+      onConfirm: () => {
+        window.open("https://calendar.app.google/GjmzFgKCYKgtd8T79", "_blank");
+        setConfirmModalConfig(prev => ({ ...prev, isOpen: false }));
+      }
+    });
   };
 
   useEffect(() => {
@@ -307,7 +318,7 @@ const InvestorDashboard: React.FC = () => {
       try {
         const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
         if (token) {
-          const res = await fetch(`${API_BASE_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+          const res = await fetch(`${API_BASE_URL}/auth/me?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
           if (res.ok) {
             const data = await res.json();
             const userData = data.user || data;
@@ -376,6 +387,8 @@ const InvestorDashboard: React.FC = () => {
           walkthroughVideoUrl: item?.walkthroughVideoUrl || item?.walkthrough_video_url,
           founderVideoUrl: item?.founderVideoUrl || item?.founder_video_url,
           pitchVideoUrl: item?.pitchVideoUrl || item?.pitch_video_url || item?.walkthroughVideoUrl,
+          timelineMilestone: item?.timelineMilestone || item?.timeline_milestone || '',
+          revenueModel: item?.revenueModel || item?.revenue_model || '',
 
           team: item?.teamContent || item?.team || [],
           organization: item?.organization || {
@@ -405,12 +418,7 @@ const InvestorDashboard: React.FC = () => {
             structure: item?.structureType || item?.structure_type || 'Private',
             frequency: item?.reportingFrequency || item?.reporting_frequency || 'N/A',
             breakeven: item?.breakEvenTimeline || item?.break_even_timeline || 'N/A',
-            useOfFunds: item?.useOfFunds && Array.isArray(item.useOfFunds) ? item.useOfFunds : [
-              { label: 'Operations', percentage: 40 },
-              { label: 'Marketing', percentage: 30 },
-              { label: 'Product Development', percentage: 20 },
-              { label: 'Legal & Misc', percentage: 10 }
-            ]
+            useOfFunds: item?.useOfFunds && Array.isArray(item.useOfFunds) ? item.useOfFunds : []
           }
         }));
         setOpportunities(mappedOpportunities);
@@ -426,7 +434,7 @@ const InvestorDashboard: React.FC = () => {
       try {
         const token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
         if (token) {
-          const res = await fetch(`${API_BASE_URL}/investments`, { headers: { Authorization: `Bearer ${token}` } });
+          const res = await fetch(`${API_BASE_URL}/investments?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
           if (res.ok) {
             const data = await res.json();
             setInvestments(Array.isArray(data) ? data : []);

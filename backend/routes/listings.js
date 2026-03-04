@@ -241,7 +241,8 @@ router.post('/draft', authenticateToken, async (req, res) => {
     financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
     trackRecord, organizationType, organizationName,
     revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-    structureType, latitude, longitude
+    structureType, latitude, longitude,
+    timelineMilestone, revenueModel
   } = req.body;
 
   try {
@@ -261,8 +262,9 @@ router.post('/draft', authenticateToken, async (req, res) => {
         financials_growth, financials_margin, financials_forecast, financials_summary,
         track_record, organization_type, organization_name,
         revenue_year1, revenue_year2, revenue_year3, break_even_timeline, use_of_funds, reporting_frequency,
-        structure_type, latitude, longitude
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57)
+        structure_type, latitude, longitude,
+        timeline_milestone, revenue_model
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59)
       RETURNING *
     `;
 
@@ -279,7 +281,8 @@ router.post('/draft', authenticateToken, async (req, res) => {
       financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
       trackRecord, organizationType, organizationName,
       req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakEvenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
-      req.body.structureType, latitude || null, longitude || null
+      req.body.structureType, latitude || null, longitude || null,
+      timelineMilestone || null, revenueModel || null
     ]);
 
     const listingId = listingResult.rows[0].id;
@@ -364,7 +367,8 @@ router.post('/',
       financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
       trackRecord, organizationType, organizationName,
       revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-      structureType, latitude, longitude
+      structureType, latitude, longitude,
+      timelineMilestone, revenueModel
     } = req.body;
 
     try {
@@ -387,8 +391,9 @@ router.post('/',
           financials_growth, financials_margin, financials_forecast, financials_summary,
           track_record, organization_type, organization_name,
           revenue_year1, revenue_year2, revenue_year3, break_even_timeline, use_of_funds, reporting_frequency,
-          structure_type, latitude, longitude
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57)
+          structure_type, latitude, longitude,
+          timeline_milestone, revenue_model
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59)
         RETURNING *
       `;
 
@@ -405,7 +410,8 @@ router.post('/',
         financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
         trackRecord, organizationType, organizationName,
         req.body.revenueYear1, req.body.revenueYear2, req.body.revenueYear3, req.body.breakEvenTimeline, req.body.useOfFunds, req.body.reportingFrequency,
-        req.body.structureType, latitude || null, longitude || null
+        req.body.structureType, latitude || null, longitude || null,
+        timelineMilestone || null, revenueModel || null
       ]);
 
       const listingId = listingResult.rows[0].id;
@@ -467,6 +473,7 @@ router.post('/',
     } catch (error) {
       await pool.query('ROLLBACK');
       console.error('Error creating listing:', error);
+      console.error('Request body was:', JSON.stringify(req.body, null, 2));
       res.status(500).json({
         success: false,
         message: 'Error creating listing',
@@ -495,7 +502,8 @@ router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, r
     financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
     trackRecord, organizationType, organizationName,
     revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-    structureType, latitude, longitude
+    structureType, latitude, longitude,
+    timelineMilestone, revenueModel
   } = req.body;
 
   try {
@@ -557,8 +565,10 @@ router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, r
         use_of_funds = COALESCE($52, use_of_funds),
         reporting_frequency = COALESCE($53, reporting_frequency),
         structure_type = COALESCE($54, structure_type),
+        timeline_milestone = COALESCE($55, timeline_milestone),
+        revenue_model = COALESCE($56, revenue_model),
         updated_at = CURRENT_TIMESTAMP
-      WHERE id = $55
+      WHERE id = $57
       RETURNING *
     `;
 
@@ -575,7 +585,7 @@ router.put('/:id', authenticateToken, requireOwnership('listing'), async (req, r
       financialsGrowth, financialsMargin, financialsForecast, financialsSummary,
       trackRecord, organizationType, organizationName,
       revenueYear1, revenueYear2, revenueYear3, breakEvenTimeline, useOfFunds, reportingFrequency,
-      structureType, id
+      structureType, timelineMilestone, revenueModel, id
     ]);
 
     if (result.rows.length === 0) {

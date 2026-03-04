@@ -57,6 +57,18 @@ const FinancialsForm: React.FC<FinancialsFormProps> = ({ formData, updateFormDat
 
                 <div className="md:col-span-2">
                     <label className="block text-sm font-bold text-slate-700 mb-2">
+                        Revenue Model <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[100px]"
+                        placeholder="How does your business make money? Describe your pricing, sales channels, and customer segments..."
+                        value={formData.revenueModel}
+                        onChange={(e) => updateFormData({ revenueModel: e.target.value })}
+                    />
+                </div>
+
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-bold text-slate-700 mb-2">
                         Use of Funds <span className="text-red-500">*</span>
                     </label>
                     <textarea

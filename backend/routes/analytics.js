@@ -31,70 +31,71 @@ router.get('/founder', async (req, res) => {
             totalInquiries = parseInt(iqRes.rows[0].cnt) || 0;
         } catch (_) { /* inquiries table does not exist — skip */ }
 
-        // 2. Monthly chart data (last 6 months) from REAL tables
+        // 2. Monthly chart data from REAL tables
+        const year = req.query.year ? parseInt(req.query.year) : new Date().getFullYear();
+        const month = req.query.month !== undefined && req.query.month !== '' && req.query.month !== 'All' ? parseInt(req.query.month) : null;
+
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const chartData = [];
+        const isMonthView = month !== null && month >= 0 && month <= 11;
+        const iterations = isMonthView ? 4 : 12;
 
-        for (let i = 5; i >= 0; i--) {
-            const d = new Date();
-            d.setMonth(d.getMonth() - i);
-            const m = d.getMonth();
-            const y = d.getFullYear();
-            const startOfMonth = new Date(y, m, 1).toISOString();
-            const endOfMonth = new Date(y, m + 1, 1).toISOString();
+        for (let i = 0; i < iterations; i++) {
+            let startOfPeriod, endOfPeriod, label;
 
-            // Monthly views from listing_views table (if populated), else approximate from listings.views
-            let monthViews = 0;
+            if (isMonthView) {
+                // weekly breakdown
+                startOfPeriod = new Date(year, month, i * 7 + 1).toISOString();
+                const endDay = i === 3 ? new Date(year, month + 1, 0).getDate() + 1 : (i + 1) * 7 + 1;
+                endOfPeriod = new Date(year, month, endDay).toISOString();
+                label = `Week ${i + 1}`;
+            } else {
+                // monthly breakdown
+                startOfPeriod = new Date(year, i, 1).toISOString();
+                endOfPeriod = new Date(year, i + 1, 1).toISOString();
+                label = months[i];
+            }
+
+            // Monthly/Weekly views from listing_views table
+            let periodViews = 0;
             try {
                 const vRes = await pool.query(
                     `SELECT COUNT(*) as cnt FROM listing_views lv
                      JOIN listings l ON lv.listing_id = l.id
                      WHERE l.founder_id = $1 AND lv.created_at >= $2 AND lv.created_at < $3`,
-                    [founderId, startOfMonth, endOfMonth]
+                    [founderId, startOfPeriod, endOfPeriod]
                 );
-                monthViews = parseInt(vRes.rows[0].cnt) || 0;
-            } catch (_) { /* listing_views table may not exist */ }
+                periodViews = parseInt(vRes.rows[0].cnt) || 0;
+            } catch (_) { }
 
-            // Monthly saves
-            let monthSaves = 0;
+            // Monthly/Weekly saves
+            let periodSaves = 0;
             try {
                 const sRes = await pool.query(
                     `SELECT COUNT(*) as cnt FROM saved_listings sl
                      JOIN listings l ON sl.listing_id = l.id
                      WHERE l.founder_id = $1 AND sl.created_at >= $2 AND sl.created_at < $3`,
-                    [founderId, startOfMonth, endOfMonth]
+                    [founderId, startOfPeriod, endOfPeriod]
                 );
-                monthSaves = parseInt(sRes.rows[0].cnt) || 0;
+                periodSaves = parseInt(sRes.rows[0].cnt) || 0;
             } catch (_) { }
 
-            // Monthly deals (investments)
-            let monthDeals = 0;
+            // Monthly/Weekly deals (investments)
+            let periodDeals = 0;
             try {
                 const dRes = await pool.query(
                     `SELECT COUNT(*) as cnt FROM investments inv
                      JOIN listings l ON inv.listing_id = l.id
                      WHERE l.founder_id = $1 AND inv.created_at >= $2 AND inv.created_at < $3`,
-                    [founderId, startOfMonth, endOfMonth]
+                    [founderId, startOfPeriod, endOfPeriod]
                 );
-                monthDeals = parseInt(dRes.rows[0].cnt) || 0;
+                periodDeals = parseInt(dRes.rows[0].cnt) || 0;
             } catch (_) { }
 
-            chartData.push({ name: months[m], views: monthViews, saves: monthSaves, deals: monthDeals });
+            chartData.push({ name: label, views: periodViews, saves: periodSaves, deals: periodDeals });
         }
 
-        // If listing_views table has no data, distribute total views across months as approximation
-        const chartHasViews = chartData.some(d => d.views > 0);
-        if (!chartHasViews && parseInt(stats.total_views) > 0) {
-            const totalViews = parseInt(stats.total_views);
-            const totalSaves = parseInt(stats.total_saves) || 0;
-            const totalDeals = parseInt(stats.total_deals) || 0;
-            const weights = [0.08, 0.12, 0.18, 0.15, 0.25, 0.22]; // increasing trend
-            chartData.forEach((d, idx) => {
-                d.views = Math.round(totalViews * weights[idx]);
-                d.saves = Math.round(totalSaves * weights[idx]);
-                d.deals = Math.round(totalDeals * weights[idx]);
-            });
-        }
+        // We removed the generic fake data distribution since it interferes with the specific time filters.
 
         // 3. Regional data from investors on the platform
         const regionRes = await pool.query(

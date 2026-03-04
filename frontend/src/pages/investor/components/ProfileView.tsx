@@ -164,7 +164,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                         <div className="flex-1 w-full">
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-slide-up">
                                 <div>
-                                    <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-6">{user?.full_name || user?.name }</h1>
+                                    <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-6">{user?.full_name || user?.name}</h1>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
                                         <div className="flex flex-col group">
@@ -239,7 +239,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                         </div>
                                     </div>
                                 )) : (
-                                    <div className="bg-white rounded-2xl p-8 border border-slate-100 text-center">
+                                    <div className="p-8 text-center">
                                         <p className="text-slate-500 font-medium">No recent activity found.</p>
                                     </div>
                                 )}
@@ -283,7 +283,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-500 whitespace-nowrap">
                                                             <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {new Date(deal.confirmed_at || deal.created_at).toLocaleDateString()}</span>
                                                             <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                                                            <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded tracking-wider">{deal.payment_method }</span>
+                                                            <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded tracking-wider">{deal.payment_method}</span>
                                                             {opp && (
                                                                 <>
                                                                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
@@ -315,7 +315,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                     })}
                                 </div>
                             ) : (
-                                <div className="bg-white rounded-3xl p-16 text-center border-2 border-dashed border-slate-100">
+                                <div className="p-16 text-center">
                                     <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-200">
                                         <History className="w-10 h-10" />
                                     </div>
@@ -381,7 +381,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                     ))}
                                 </div>
                             ) : (
-                                <div className="bg-white rounded-3xl p-12 text-center border border-slate-100">
+                                <div className="p-12 text-center">
                                     <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
                                         <Bookmark className="w-8 h-8" />
                                     </div>
@@ -483,7 +483,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="bg-white rounded-3xl p-12 text-center border border-slate-100">
+                                    <div className="p-12 text-center">
                                         <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
                                             <Calendar className="w-8 h-8" />
                                         </div>

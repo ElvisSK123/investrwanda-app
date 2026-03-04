@@ -42,6 +42,8 @@ export interface Listing {
   useOfFunds?: string;
   reportingFrequency?: string;
   breakEvenTimeline?: string;
+  timelineMilestone?: string;
+  revenueModel?: string;
   financials?: {
     revenue?: string;
     growth?: string;
@@ -77,6 +79,8 @@ export interface InvestmentFormData {
   productDescription: string;
   marketOpportunity: string;
   expansionVision: string;
+  timelineMilestone: string;
+  revenueModel: string;
 
   // Section 3: Financial & Investment Structure
   structureType: string;

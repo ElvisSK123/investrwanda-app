@@ -235,6 +235,8 @@ ALTER TABLE listings ADD COLUMN IF NOT EXISTS break_even_timeline VARCHAR(255);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS use_of_funds TEXT;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS reporting_frequency VARCHAR(100);
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS structure_type VARCHAR(100);
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS timeline_milestone TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS revenue_model TEXT;
 
 -- 19. Listing Videos table
 CREATE TABLE IF NOT EXISTS listing_videos (

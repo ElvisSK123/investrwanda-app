@@ -102,6 +102,18 @@ const ProjectDetailsForm: React.FC<ProjectDetailsFormProps> = ({ formData, updat
                         />
                     </div>
                 </div>
+
+                <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">
+                        Timeline & Milestones <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all min-h-[120px]"
+                        placeholder="Key historical milestones and future project roadmap..."
+                        value={formData.timelineMilestone}
+                        onChange={(e) => updateFormData({ timelineMilestone: e.target.value })}
+                    />
+                </div>
             </div>
         </div>
     );
