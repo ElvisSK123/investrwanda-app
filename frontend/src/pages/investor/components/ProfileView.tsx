@@ -139,7 +139,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                     <div className="flex flex-col lg:flex-row gap-12 items-start">
                         {/* Avatar Container */}
                         <div className="relative group self-center lg:self-start">
-                            <div className="w-40 h-40 rounded-full bg-slate-100 border-4 border-white shadow-xl overflow-hidden relative flex items-center justify-center">
+                            <div className="w-40 h-40 rounded-full overflow-hidden relative flex items-center justify-center bg-slate-50">
                                 {(user?.avatar_url || user?.avatar) ? (
                                     <img
                                         src={(() => {

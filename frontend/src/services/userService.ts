@@ -53,5 +53,27 @@ export const userService = {
         localStorage.removeItem('invest_rwanda_token');
         localStorage.removeItem('invest_rwanda_user');
         window.location.href = '/auth'; // Redirect to auth page as per current app structure
+    },
+
+    /**
+     * Upload user avatar
+     */
+    uploadAvatar: async (file: File): Promise<string> => {
+        const formData = new FormData();
+        formData.append('images', file); // Backend expects "images" field
+
+        const response = await fetch(`${apiClient.defaults.baseURL?.replace('/api', '')}/api/upload/images`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('token') || localStorage.getItem('invest_rwanda_token')}`
+            }
+        });
+
+        const result = await response.json();
+        if (result.success && result.files && result.files.length > 0) {
+            return result.files[0].url;
+        }
+        throw new Error(result.message || 'Failed to upload avatar');
     }
 };

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import {
   Bell,
   User,
@@ -67,11 +67,14 @@ import { MediaDocsTab } from './components/details/MediaDocsTab';
 import { LocationTab } from './components/details/LocationTab';
 import { getCoordinatesForLocation } from '../../utils/districtCoordinates';
 import { ConfirmModal } from '../../components/ConfirmModal';
+import ImageEditorModal from './components/ImageEditorModal';
 
 type ViewType = 'dashboard' | 'profile' | 'settings';
 
 const InvestorDashboard: React.FC = () => {
-  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const location = useLocation();
+  const { titleSlug } = useParams<{ titleSlug?: string }>();
+  const [opportunities, setOpportunities] = useState<any[]>([]);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<FilterState>({
@@ -98,6 +101,10 @@ const InvestorDashboard: React.FC = () => {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [recentOpportunities, setRecentOpportunities] = useState<Opportunity[]>([]);
+
+  // Image Editor State
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [selectedImageSrc, setSelectedImageSrc] = useState<string>('');
   const notificationsRef = useRef<HTMLDivElement>(null);
 
   const sectorDropdownRef = useRef<HTMLDivElement>(null);
@@ -128,6 +135,8 @@ const InvestorDashboard: React.FC = () => {
     confirmPassword: ''
   });
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
+  const [showAvatarDropdown, setShowAvatarDropdown] = useState(false);
+  const avatarDropdownRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Confirmation Modals State
   const [confirmModalConfig, setConfirmModalConfig] = useState<{
@@ -161,50 +170,42 @@ const InvestorDashboard: React.FC = () => {
     }
   }, [user]);
 
+  const handleRemovePhoto = async () => {
+    try {
+      const updatedUser = await userService.updateProfile({ ...formData, avatar_url: '' });
+      setUser(updatedUser);
+      setFormData(prev => ({ ...prev, avatar_url: '' }));
+      setShowAvatarDropdown(false);
+    } catch (err) {
+      console.error('Failed to remove photo:', err);
+    }
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const data = new FormData();
-    data.append('images', file); // Backend multer expects "images" array
+    const objectUrl = URL.createObjectURL(file);
+    setSelectedImageSrc(objectUrl);
+    setIsEditorOpen(true);
+    setShowAvatarDropdown(false);
 
+    // reset file input so the same file can be selected again if needed
+    e.target.value = '';
+  };
+
+  const handleSaveCroppedImage = async (croppedFile: File) => {
     try {
-      const response = await fetch(`${API_BASE_URL.replace('/api', '')}/api/upload/images`, {
-        method: 'POST',
-        body: data,
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token') || localStorage.getItem('invest_rwanda_token')}`
-        }
-      });
-      const result = await response.json();
-      if (result.success && result.files && result.files.length > 0) {
-        const uploadedUrl = result.files[0].url;
-        setFormData(prev => ({ ...prev, avatar_url: uploadedUrl }));
-        // Instantly update the backend and UI user state
-        const updatedUser = await userService.updateProfile({ ...formData, avatar_url: uploadedUrl });
-        setUser(updatedUser);
-      } else {
-        setConfirmModalConfig({
-          isOpen: true,
-          title: "Upload Failed",
-          message: result.message || 'Unknown error during image upload.',
-          type: "danger",
-          confirmText: "Close",
-          positionRect: e.currentTarget.getBoundingClientRect(),
-          onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
-        });
-      }
-    } catch (err) {
-      console.error(err);
-      setConfirmModalConfig({
-        isOpen: true,
-        title: "Upload Error",
-        message: "An error occurred while uploading your profile image.",
-        type: "danger",
-        confirmText: "Close",
-        positionRect: e.currentTarget.getBoundingClientRect(),
-        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
-      });
+      const uploadedUrl = await userService.uploadAvatar(croppedFile);
+
+      // Instantly update the backend and UI user state
+      const updatedUser = await userService.updateProfile({ ...formData, avatar_url: uploadedUrl });
+      setUser(updatedUser);
+      setFormData(prev => ({ ...prev, avatar_url: uploadedUrl }));
+      setIsEditorOpen(false);
+    } catch (error) {
+      console.error('Upload Error:', error);
+      alert('Failed to upload image. Please try again.');
     }
   };
 
@@ -212,24 +213,9 @@ const InvestorDashboard: React.FC = () => {
     try {
       const updatedUser = await userService.updateProfile(formData);
       setUser(updatedUser);
-      setConfirmModalConfig({
-        isOpen: true,
-        title: "Profile Updated",
-        message: "Your profile information has been saved successfully.",
-        type: "success",
-        confirmText: "Great",
-        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
-      });
-    } catch (error) {
+      setIsEditing(false);
+    } catch (error: any) {
       console.error('Failed to save profile:', error);
-      setConfirmModalConfig({
-        isOpen: true,
-        title: "Save Failed",
-        message: "Failed to update profile. Please try again.",
-        type: "danger",
-        confirmText: "Close",
-        onConfirm: () => setConfirmModalConfig(prev => ({ ...prev, isOpen: false }))
-      });
     }
   };
 
@@ -309,7 +295,7 @@ const InvestorDashboard: React.FC = () => {
     });
   };
 
-  useEffect(() => {
+  const fetchData = async () => {
     // 1. Fetch User Profile
     const fetchProfile = async () => {
       const storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
@@ -470,12 +456,41 @@ const InvestorDashboard: React.FC = () => {
       }
     };
 
-    fetchProfile();
-    fetchListings();
-    fetchInvestments();
-    fetchSaved();
-    fetchMeetings();
+    await Promise.all([fetchProfile(), fetchListings(), fetchInvestments(), fetchSaved(), fetchMeetings()]);
+  };
+
+  useEffect(() => {
+    fetchData();
   }, []);
+
+  // Create a reusable slug generator
+  const createSlug = (title?: string) => {
+    if (!title) return '';
+    return title
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '') // remove non-word chars
+      .replace(/[\s_-]+/g, '-') // replace spaces, underscores with hyphens
+      .replace(/^-+|-+$/g, ''); // trim hyphens
+  };
+
+  // Sync selectedOpportunity with the URL titleSlug
+  useEffect(() => {
+    if (opportunities.length === 0) return; // Wait for data to load
+
+    if (titleSlug && titleSlug !== 'explore') {
+      // Find the opportunity that matches this slug
+      const found = opportunities.find(opt => opt.title && createSlug(opt.title) === titleSlug);
+      if (found && (!selectedOpportunity || found.id !== selectedOpportunity.id)) {
+        setSelectedOpportunity(found);
+      } else if (!found) {
+        // Clear selection if invalid slug
+      }
+    } else if (selectedOpportunity && location.pathname === '/explore') {
+      setSelectedOpportunity(null);
+    }
+  }, [titleSlug, opportunities, location.pathname]);
+
 
   useEffect(() => {
     // Poll notifications
@@ -534,6 +549,7 @@ const InvestorDashboard: React.FC = () => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(target)) setShowSearchResults(false);
       if (accountMenuRef.current && !accountMenuRef.current.contains(target)) setIsAccountMenuOpen(false);
       if (notificationsRef.current && !notificationsRef.current.contains(target)) setIsNotificationsOpen(false);
+      if (avatarDropdownRef.current && !avatarDropdownRef.current.contains(target)) setShowAvatarDropdown(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside, true);
@@ -623,8 +639,16 @@ const InvestorDashboard: React.FC = () => {
   };
 
   const handleViewOpportunity = (opportunity: any) => {
-    setSelectedOpportunity(opportunity);
     saveRecentOpportunity(opportunity);
+
+    // Update URL and navigation state so React Router stays perfectly in sync
+    const targetUrl = `/${createSlug(opportunity.title)}`;
+    if (window.location.pathname !== targetUrl) {
+      navigate(targetUrl);
+    }
+
+    // Explicitly update selection state for immediate response
+    setSelectedOpportunity(opportunity);
 
     // Record view asynchronously
     if (opportunity?.id) {
@@ -674,7 +698,7 @@ const InvestorDashboard: React.FC = () => {
       {/* Navigation Bar - Glassmorphism Refresh */}
       <nav className="sticky top-0 z-50 bg-white/70 backdrop-blur-xl border-b border-white/20 px-4 py-3 sm:px-6 sm:py-4 md:px-12 flex items-center justify-between shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
         <div className="flex items-center gap-10">
-          <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => { setSelectedOpportunity(null); setActiveView('dashboard'); }}>
+          <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => navigate(window.location.hostname === 'localhost' ? '/explore' : '/')}>
             <div className="w-11 h-11 bg-slate-950 rounded-xl flex items-center justify-center shadow-xl group-hover:bg-blue-600 transition-all duration-300 transform group-hover:scale-105">
               <span className="text-white font-black text-xl">R</span>
             </div>
@@ -706,7 +730,7 @@ const InvestorDashboard: React.FC = () => {
                     <div className="p-3 bg-slate-50/50 flex justify-between items-center px-4">
                       <div className="flex items-center gap-2">
                         <Eye className="w-3 h-3 text-slate-400" />
-                        <span className="text-[10px] font-extrabold text-slate-400 tracking-widest">Recently Viewed</span>
+                        <span className="text-[11px] font-semibold text-slate-500 tracking-wider">Recently Viewed</span>
                       </div>
                       <button
                         onClick={(e) => {
@@ -751,7 +775,7 @@ const InvestorDashboard: React.FC = () => {
                 {filters.search.trim().length >= 2 && (
                   <>
                     <div className="p-3 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-                      <span className="text-[10px] font-extrabold text-slate-400 tracking-widest pl-2">Top Results</span>
+                      <span className="text-[11px] font-semibold text-slate-500 tracking-wider pl-2">Top Results</span>
                       <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{searchResults.length} Results</span>
                     </div>
 
@@ -828,11 +852,15 @@ const InvestorDashboard: React.FC = () => {
           <div className="relative" ref={accountMenuRef}>
             <button
               onClick={() => setIsAccountMenuOpen(!isAccountMenuOpen)}
-              className="flex items-center gap-2.5 bg-white border border-slate-200 rounded-full p-1 pr-3 hover:border-blue-300 hover:bg-slate-50 transition-all group shadow-sm"
+              className="flex items-center gap-2 hover:opacity-80 transition-all group"
             >
-              <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition-all overflow-hidden border border-blue-200">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-blue-600 bg-slate-50 ring-2 ring-slate-100 shadow-sm group-hover:ring-blue-100 group-hover:shadow transition-all overflow-hidden relative">
                 {user?.avatar_url || user?.avatar ? (
-                  <img src={(user?.avatar_url || user?.avatar).startsWith('http') ? (user?.avatar_url || user?.avatar) : `${API_BASE_URL.replace('/api', '')}${(user?.avatar_url || user?.avatar).startsWith('/') ? '' : '/'}${(user?.avatar_url || user?.avatar)}`} className="w-full h-full object-cover" alt="Avatar" />
+                  <img
+                    src={(user?.avatar_url || user?.avatar).startsWith('http') ? (user?.avatar_url || user?.avatar) : `${API_BASE_URL.replace('/api', '')}${(user?.avatar_url || user?.avatar).startsWith('/') ? '' : '/'}${(user?.avatar_url || user?.avatar)}`}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                    alt="Avatar"
+                  />
                 ) : (
                   <User className="w-5 h-5" />
                 )}
@@ -851,13 +879,13 @@ const InvestorDashboard: React.FC = () => {
                     </div>
                   </div>
                   <button
-                    onClick={() => { setActiveView('profile'); setSelectedOpportunity(null); setIsAccountMenuOpen(false); }}
+                    onClick={() => { setActiveView('profile'); navigate(window.location.hostname === 'localhost' ? '/explore' : '/'); setIsAccountMenuOpen(false); }}
                     className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
                   >
                     <div className="flex items-center gap-3"><User className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600" /> My Profile</div>
                   </button>
                   <button
-                    onClick={() => { setActiveView('settings'); setSelectedOpportunity(null); setIsAccountMenuOpen(false); }}
+                    onClick={() => { setActiveView('settings'); navigate(window.location.hostname === 'localhost' ? '/explore' : '/'); setIsAccountMenuOpen(false); }}
                     className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
                   >
                     <div className="flex items-center gap-3"><Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600" /> Settings</div>
@@ -918,7 +946,7 @@ const InvestorDashboard: React.FC = () => {
                   <div className="p-3 bg-slate-50/80 flex justify-between items-center px-5 border-b border-slate-100">
                     <div className="flex items-center gap-2">
                       <Eye className="w-3.5 h-3.5 text-slate-500" />
-                      <span className="text-[11px] font-extrabold text-slate-500 tracking-widest uppercase">Recently Viewed</span>
+                      <span className="text-[11px] font-semibold text-slate-500 tracking-wider">Recently Viewed</span>
                     </div>
                     <button
                       onClick={(e) => {
@@ -964,7 +992,7 @@ const InvestorDashboard: React.FC = () => {
               {filters.search.trim().length >= 2 && (
                 <div className="w-full">
                   <div className="p-3 bg-slate-50/80 border-b border-slate-100 flex justify-between items-center px-5">
-                    <span className="text-[11px] font-extrabold text-slate-500 tracking-widest uppercase">Top Results</span>
+                    <span className="text-[11px] font-semibold text-slate-500 tracking-wider">Top Results</span>
                     <span className="text-[10px] font-bold text-blue-600 bg-blue-100 px-2.5 py-1 rounded-full">{searchResults.length}</span>
                   </div>
                   <div className="w-full">
@@ -1019,20 +1047,26 @@ const InvestorDashboard: React.FC = () => {
             /* INVESTMENT OPPORTUNITY DETAILS PAGE (NEW DESIGN) */
             <div className="min-h-screen pb-32 bg-gray-50 animate-in fade-in duration-500">
               {/* 1. HERO SECTION */}
-              <div className="relative h-[50vh] sm:h-[55vh] md:h-[65vh] min-h-[350px] sm:min-h-[450px] w-full overflow-hidden">
+              <div className="relative h-[45vh] sm:h-[55vh] md:h-[65vh] min-h-[350px] sm:min-h-[450px] w-full overflow-hidden">
                 <img
                   src={selectedOpportunity.coverImage || selectedOpportunity.thumbnail}
                   className="w-full h-full object-cover"
                   alt="Hero Cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent" />
 
-                <div className="absolute inset-0 container mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-end justify-between pb-6 sm:pb-12 gap-4 sm:gap-8">
-                  {/* Left Side Info */}
-                  <div className="text-white space-y-2 sm:space-y-3">
+                <div className="absolute inset-0 container mx-auto px-4 sm:px-6 flex flex-col justify-end pb-8 sm:pb-12">
+                  {/* Left Side Info - Now spans full width on all screens */}
+                  <div className="text-white space-y-2 sm:space-y-3 max-w-4xl">
                     <div className="flex items-center space-x-2">
                       <button
-                        onClick={() => setSelectedOpportunity(null)}
+                        onClick={() => {
+                          const backUrl = window.location.hostname === 'localhost' ? '/explore' : '/';
+                          if (window.location.pathname !== backUrl) {
+                            navigate(backUrl);
+                          }
+                          setSelectedOpportunity(null);
+                        }}
                         className="mr-4 flex items-center text-white/80 hover:text-white transition-all font-bold group text-[10px] tracking-wider bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10"
                       >
                         <ArrowLeft className="w-3 h-3 mr-2 group-hover:-translate-x-1 transition-transform" /> Back
@@ -1060,9 +1094,17 @@ const InvestorDashboard: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+              </div>
 
-                  {/* Right Side Card */}
-                  <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl w-full md:w-80 space-y-3 sm:space-y-4 animate-in slide-in-from-right-8 duration-700">
+              {/* 2. ACTION CARD SECTION (Now separate from Hero) */}
+              <div className="container mx-auto px-4 -mt-12 sm:-mt-20 md:-mt-40 relative z-30">
+                <div className="flex flex-col md:flex-row justify-end gap-8">
+                  {/* Empty space on desktop to let title show, Action Card on right */}
+                  <div className="hidden md:block flex-1" />
+
+                  {/* Right Side Card - Floating on desktop, normal flow on mobile */}
+                  <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] w-full md:w-[350px] space-y-5 animate-in slide-in-from-right-8 duration-700 border border-white">
                     <div className="space-y-4">
                       <div className="flex justify-between items-start border-b border-gray-50 pb-3">
                         <div>
@@ -1802,18 +1844,55 @@ const InvestorDashboard: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="flex flex-col items-center mb-8 relative">
-                  <div className="w-28 h-28 rounded-full bg-slate-100 border-4 border-white shadow-lg overflow-hidden relative flex items-center justify-center group transition-transform hover:scale-105 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                    {formData.avatar_url ? (
-                      <img src={formData.avatar_url.startsWith('http') ? formData.avatar_url : `${API_BASE_URL.replace('/api', '')}${formData.avatar_url.startsWith('/') ? '' : '/'}${formData.avatar_url}`} alt="Profile" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-4xl font-extrabold text-slate-400">
-                        {(formData.name || 'U').charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                    <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Camera className="w-8 h-8 text-white" />
+                <div className="flex flex-col items-center mb-10 relative">
+                  <div className="relative group/avatar">
+                    <div className="w-28 h-28 rounded-full overflow-hidden relative flex items-center justify-center bg-slate-50">
+                      {formData.avatar_url ? (
+                        <img src={formData.avatar_url.startsWith('http') ? formData.avatar_url : `${API_BASE_URL.replace('/api', '')}${formData.avatar_url.startsWith('/') ? '' : '/'}${formData.avatar_url}`} alt="Profile" className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-4xl font-extrabold text-slate-400">
+                          {(formData.name || 'U').charAt(0).toUpperCase()}
+                        </span>
+                      )}
                     </div>
+
+                    {/* Camera Button at corner */}
+                    <button
+                      onClick={() => setShowAvatarDropdown(!showAvatarDropdown)}
+                      className="absolute bottom-0 right-0 w-9 h-9 bg-white rounded-full flex items-center justify-center text-slate-600 shadow-lg border border-slate-100 hover:bg-slate-50 hover:text-blue-600 transition-all z-10"
+                      title="Update photo"
+                    >
+                      <Camera className="w-4 h-4" />
+                    </button>
+
+                    {/* Actions Dropdown */}
+                    {showAvatarDropdown && (
+                      <div
+                        ref={avatarDropdownRef}
+                        className="absolute top-[calc(100%+8px)] right-0 w-44 bg-white border border-slate-100 rounded-2xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.15)] z-[100] p-1.5 animate-in fade-in zoom-in-95 duration-200"
+                      >
+                        <button
+                          onClick={() => {
+                            fileInputRef.current?.click();
+                            setShowAvatarDropdown(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all"
+                        >
+                          <Camera className="w-3.5 h-3.5 text-slate-400" />
+                          Upload photo
+                        </button>
+                        {formData.avatar_url && (
+                          <button
+                            onClick={handleRemovePhoto}
+                            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-red-500 hover:bg-red-50 transition-all"
+                          >
+                            <X className="w-3.5 h-3.5 text-red-400" />
+                            Remove photo
+                          </button>
+                        )}
+                      </div>
+                    )}
+
                     <input
                       type="file"
                       ref={fileInputRef}
@@ -1822,7 +1901,6 @@ const InvestorDashboard: React.FC = () => {
                       onChange={handleImageUpload}
                     />
                   </div>
-                  <p className="text-xs font-bold text-slate-500 mt-4 tracking-widest cursor-pointer hover:text-blue-600 transition-colors" onClick={() => fileInputRef.current?.click()}>Tap to change photo</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-5 mb-8">
@@ -1888,6 +1966,14 @@ const InvestorDashboard: React.FC = () => {
           )
         }
       </div >
+
+      <ImageEditorModal
+        isOpen={isEditorOpen}
+        imageSrc={selectedImageSrc}
+        onClose={() => setIsEditorOpen(false)}
+        onSave={handleSaveCroppedImage}
+      />
+
       {/* Confirmation Modal Overlay */}
       <ConfirmModal
         isOpen={confirmModalConfig.isOpen}

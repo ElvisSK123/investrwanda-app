@@ -162,8 +162,9 @@ const App: React.FC = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
+          {/* Support vanity URLs and implicit /explore root locally on subdomain root */}
           <Route
-            path="/explore/*"
+            path="/:titleSlug?"
             element={
               <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" requiredSubdomain="investor.investrwanda.today">
                 <InvestorLayout />
@@ -221,9 +222,9 @@ const App: React.FC = () => {
 
         <Route path="/auth" element={<AuthPage />} />
 
-        {/* Support local dev route /explore */}
+        {/* Support localhost naked vanity URLs (and /explore implicitly) */}
         <Route
-          path="/explore"
+          path="/:titleSlug"
           element={
             <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" requiredSubdomain="investor.investrwanda.today">
               <InvestorLayout />
