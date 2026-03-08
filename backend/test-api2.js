@@ -1,7 +1,9 @@
-const http = require('http');
+ const http = require('http');
 const fs = require('fs');
 
-http.get('http://localhost:5000/api/listings', (resp) => {
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'https://investrwanda-app-production.up.railway.app';
+
+http.get(`${BACKEND_URL}/api/listings`, (resp) => {
     let data = '';
     resp.on('data', (chunk) => { data += chunk; });
     resp.on('end', () => {

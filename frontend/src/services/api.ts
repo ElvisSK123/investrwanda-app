@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-const BACKEND_BASE_URL = 'https://investrwanda-app-blue.vercel.app/api';
-const envApiUrl = import.meta.env.VITE_API_URL;
+const BACKEND_BASE_URL = (process.env.REACT_APP_BACKEND_URL || 'https://investrwanda-app-production.up.railway.app') + '/api';
+const envApiUrl = process.env.REACT_APP_BACKEND_URL ? process.env.REACT_APP_BACKEND_URL + '/api' : import.meta.env.VITE_API_URL;
 const host = typeof window !== 'undefined' ? window.location.hostname : '';
 
 // Always use the absolute backend URL in production to avoid Vercel proxy 405 errors.

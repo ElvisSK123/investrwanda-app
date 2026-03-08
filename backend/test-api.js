@@ -1,6 +1,6 @@
 const http = require('http');
-
-http.get('http://localhost:5000/api/listings', (resp) => {
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
+http.get(`${BACKEND_URL}/api/listings`, (resp) => {
     let data = '';
     resp.on('data', (chunk) => { data += chunk; });
     resp.on('end', () => {

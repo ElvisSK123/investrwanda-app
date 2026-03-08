@@ -9,13 +9,14 @@ const { JWT_SECRET } = require('./middleware/auth');
  */
 function initializeWebSocket(httpServer, pool) {
     const { Server } = require('socket.io');
-    
-const io = new Server(httpServer, {
+
+    const io = new Server(httpServer, {
         cors: {
             origin: [
                 'http://localhost:20003',
-                'http://localhost:30020'
-            ],
+                'http://localhost:30020',
+                process.env.FRONTEND_URL
+            ].filter(Boolean),
             methods: ["GET", "POST"],
             credentials: true
         },
@@ -30,13 +31,13 @@ const io = new Server(httpServer, {
     io.use(async (socket, next) => {
         try {
             const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.replace('Bearer ', '');
-            
+
             if (!token) {
                 return next(new Error('Authentication required'));
             }
 
             const decoded = jwt.verify(token, JWT_SECRET);
-            
+
             // Verify user exists
             const result = await pool.query(
                 'SELECT id, email, role, full_name FROM users WHERE id = $1 AND deleted_at IS NULL',

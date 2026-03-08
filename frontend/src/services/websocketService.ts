@@ -1,7 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 
 type EventCallback = (...args: any[]) => void;
-const BACKEND_WS_URL = 'https://investrwanda-app-blue.vercel.app';
+const BACKEND_WS_URL = process.env.REACT_APP_BACKEND_URL || 'https://investrwanda-app-production.up.railway.app';
 
 class WebSocketService {
     private socket: Socket | null = null;
@@ -19,7 +19,7 @@ class WebSocketService {
                 return;
             }
 
-            const envWsUrl = import.meta.env.VITE_WS_URL;
+            const envWsUrl = process.env.REACT_APP_BACKEND_URL || import.meta.env.VITE_WS_URL;
             const host = typeof window !== 'undefined' ? window.location.hostname : '';
 
             // Always use the absolute backend WebSocket URL in production to avoid proxy issues.

@@ -49,8 +49,9 @@ const allowedOrigins = [
     'https://investrwanda-app-eight.vercel.app',
     'https://investrwanda.vercel.app',
     'https://investrwanda.today',
-    'https://www.investrwanda.today'
-];
+    'https://www.investrwanda.today',
+    process.env.FRONTEND_URL
+].filter(Boolean);
 
 if (process.env.ALLOWED_ORIGINS) {
     allowedOrigins.push(...process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()));
