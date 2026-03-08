@@ -246,8 +246,18 @@ const App: React.FC = () => {
           <Route index element={<InvestorDashboard />} />
         </Route>
 
-        {/* Protection Redirect */}
-        <Route path="/founder/*" element={<RootRedirect />} />
+        {/* Founder Routes (for Vercel/Path-based access) */}
+        <Route
+          path="/founder/*"
+          element={
+            <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003" subdomain="founder">
+              <FounderLayout />
+            </AccessGuard>
+          }
+        >
+          <Route index element={<FounderDashboard />} />
+          <Route path="create" element={<CreateListing />} />
+        </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

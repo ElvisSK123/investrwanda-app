@@ -879,13 +879,25 @@ const InvestorDashboard: React.FC = () => {
                     </div>
                   </div>
                   <button
-                    onClick={() => { setActiveView('profile'); navigate(window.location.hostname === 'localhost' ? '/explore' : '/'); setIsAccountMenuOpen(false); }}
+                    onClick={() => {
+                      setActiveView('profile');
+                      if (titleSlug && titleSlug !== 'explore') {
+                        navigate(window.location.hostname === 'localhost' ? '/explore' : '/');
+                      }
+                      setIsAccountMenuOpen(false);
+                    }}
                     className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
                   >
                     <div className="flex items-center gap-3"><User className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600" /> My Profile</div>
                   </button>
                   <button
-                    onClick={() => { setActiveView('settings'); navigate(window.location.hostname === 'localhost' ? '/explore' : '/'); setIsAccountMenuOpen(false); }}
+                    onClick={() => {
+                      setActiveView('settings');
+                      if (titleSlug && titleSlug !== 'explore') {
+                        navigate(window.location.hostname === 'localhost' ? '/explore' : '/');
+                      }
+                      setIsAccountMenuOpen(false);
+                    }}
                     className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
                   >
                     <div className="flex items-center gap-3"><Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600" /> Settings</div>
