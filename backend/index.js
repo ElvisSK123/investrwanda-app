@@ -571,16 +571,28 @@ app.use((err, req, res, next) => {
     });
 });
 
+const addColumnIfNotExists = async (tableName, columnName, columnDefinition) => {
+    try {
+        await pool.query(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${columnDefinition}`);
+        console.log(`Added column ${columnName} to ${tableName}`);
+    } catch (err) {
+        // MySQL error 1060 means the column already exists
+        if (err.errno === 1060 || err.code === 'ER_DUP_FIELDNAME') {
+            // Already exists, skip peacefully
+        } else {
+            console.error(`Error adding column ${columnName} to ${tableName}:`, err.message);
+        }
+    }
+};
+
 // Auto-migrate: ensure investments table has deal-confirmation columns
 const runInvestmentsMigration = async () => {
     try {
-        await pool.query(`
-            ALTER TABLE investments ADD COLUMN IF NOT EXISTS investor_name VARCHAR(255);
-            ALTER TABLE investments ADD COLUMN IF NOT EXISTS investor_email VARCHAR(255);
-            ALTER TABLE investments ADD COLUMN IF NOT EXISTS deal_type VARCHAR(100);
-            ALTER TABLE investments ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMP;
-            ALTER TABLE investments ADD COLUMN IF NOT EXISTS notes TEXT;
-        `);
+        await addColumnIfNotExists('investments', 'investor_name', 'VARCHAR(255)');
+        await addColumnIfNotExists('investments', 'investor_email', 'VARCHAR(255)');
+        await addColumnIfNotExists('investments', 'deal_type', 'VARCHAR(100)');
+        await addColumnIfNotExists('investments', 'confirmed_at', 'TIMESTAMP');
+        await addColumnIfNotExists('investments', 'notes', 'TEXT');
         console.log('Investments migration check complete');
     } catch (err) {
         console.error('Investments migration warning:', err.message);
@@ -589,10 +601,8 @@ const runInvestmentsMigration = async () => {
 
 const runListingsMigration = async () => {
     try {
-        await pool.query(`
-            ALTER TABLE listings ADD COLUMN IF NOT EXISTS timeline_milestone TEXT;
-            ALTER TABLE listings ADD COLUMN IF NOT EXISTS revenue_model TEXT;
-        `);
+        await addColumnIfNotExists('listings', 'timeline_milestone', 'TEXT');
+        await addColumnIfNotExists('listings', 'revenue_model', 'TEXT');
         console.log('Listings migration check complete');
     } catch (err) {
         console.error('Listings migration warning:', err.message);
