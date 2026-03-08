@@ -3,12 +3,13 @@ import axios from 'axios';
 const BACKEND_BASE_URL = 'https://investrwanda-app-blue.vercel.app/api';
 const envApiUrl = import.meta.env.VITE_API_URL;
 const host = typeof window !== 'undefined' ? window.location.hostname : '';
-const runningOnFrontendVercel = host === 'investrwanda.vercel.app' || host.endsWith('.vercel.app');
 
-// Guard against bad deploy env where VITE_API_URL is "/api" on frontend domain.
-const API_BASE_URL = runningOnFrontendVercel
+// Always use the absolute backend URL in production to avoid Vercel proxy 405 errors.
+// Only use the env variable if it is a fully qualified URL (e.g. localhost testing with another backend).
+const isLocalhost = host === 'localhost' || host === '127.0.0.1';
+const API_BASE_URL = (!isLocalhost || !envApiUrl || envApiUrl === '/api')
     ? BACKEND_BASE_URL
-    : (envApiUrl || BACKEND_BASE_URL);
+    : envApiUrl;
 
 const apiClient = axios.create({
     baseURL: API_BASE_URL,
