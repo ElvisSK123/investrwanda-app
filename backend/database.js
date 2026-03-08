@@ -22,9 +22,6 @@ const mysqlPool = mysql.createPool(config);
 function normalizeSql(sql) {
     let normalized = sql;
 
-    // PostgreSQL-style placeholders ($1, $2, ...) -> MySQL (?)
-    normalized = normalized.replace(/\$\d+/g, '?');
-
     // ILIKE is PostgreSQL-specific (MySQL default collations are usually case-insensitive)
     normalized = normalized.replace(/\bILIKE\b/gi, 'LIKE');
 
@@ -52,9 +49,32 @@ async function query(sql, params = [], callback) {
         const returningMatch = sql.match(returningRegex);
         const returningFields = returningMatch ? returningMatch[1].trim() : null;
         let sqlToRun = returningMatch ? sql.replace(returningRegex, '') : sql;
+
+        // --- Enhanced Placeholder Normalization ---
+        // Find all $1, $2... placeholders
+        const placeholders = sqlToRun.match(/\$\d+/g);
+        let finalizedParams = params;
+
+        if (placeholders) {
+            finalizedParams = [];
+            // For each placeholder found in the SQL string, map it to the corresponding param index
+            // $1 -> params[0], $2 -> params[1], etc.
+            placeholders.forEach(ph => {
+                const index = parseInt(ph.substring(1)) - 1;
+                if (index < params.length) {
+                    finalizedParams.push(params[index]);
+                } else {
+                    // Placeholder out of bounds, push null to prevent crash (mysql will fail anyway)
+                    finalizedParams.push(null);
+                }
+            });
+            // Replace all $N with ?
+            sqlToRun = sqlToRun.replace(/\$\d+/g, '?');
+        }
+
         sqlToRun = normalizeSql(sqlToRun);
 
-        const [result] = await mysqlPool.query(sqlToRun, params);
+        const [result] = await mysqlPool.query(sqlToRun, finalizedParams);
 
         let rows = [];
 
