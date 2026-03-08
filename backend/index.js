@@ -27,6 +27,7 @@ const settingsRoutes = require('./routes/settings');
 
 // WebSocket
 const { initializeWebSocket } = require('./websocket');
+const { initializeDatabase } = require('./db-init');
 
 const app = express();
 const server = http.createServer(app);
@@ -616,13 +617,26 @@ if (process.env.NODE_ENV !== 'production' || process.env.RAILWAY_ENVIRONMENT) {
         console.log(`Server running on port ${PORT}`);
         console.log(`API available at domain Root`);
         console.log(`WebSocket server ready`);
+
+        // Ensure database is initialized
+        try {
+            await initializeDatabase(pool);
+        } catch (err) {
+            console.error('Database initialization failed:', err.message);
+        }
+
         await runInvestmentsMigration();
         await runListingsMigration();
     });
 } else {
     // In production (Vercel serverless), we just trigger migrations
-    runInvestmentsMigration().catch(console.error);
-    runListingsMigration().catch(console.error);
+    // (Vercel has its own DB setup usually, but we'll try to init anyway)
+    initializeDatabase(pool)
+        .then(() => {
+            runInvestmentsMigration().catch(console.error);
+            runListingsMigration().catch(console.error);
+        })
+        .catch(console.error);
 }
 
 module.exports = app;
