@@ -21,10 +21,12 @@ class WebSocketService {
 
             const envWsUrl = import.meta.env.VITE_WS_URL;
             const host = typeof window !== 'undefined' ? window.location.hostname : '';
-            const runningOnFrontendVercel = host === 'investrwanda.vercel.app' || host.endsWith('.vercel.app');
-            const serverUrl = runningOnFrontendVercel
+
+            // Always use the absolute backend WebSocket URL in production to avoid proxy issues.
+            const isLocalhost = host === 'localhost' || host === '127.0.0.1';
+            const serverUrl = (!isLocalhost || !envWsUrl || envWsUrl === '/')
                 ? BACKEND_WS_URL
-                : (envWsUrl || BACKEND_WS_URL);
+                : envWsUrl;
 
             this.socket = io(serverUrl, {
                 auth: { token },
