@@ -86,7 +86,7 @@ const AccessGuard: React.FC<{
         window.location.href = `http://localhost:30020/explore`;
         return null;
       }
-      if (!isLocalhost && !hostname.startsWith('investor.')) {
+      if (!isLocalhost && !hostname.startsWith('investor.') && !hostname.endsWith('.vercel.app')) {
         const baseDomain = hostname.split('.').slice(-2).join('.');
         window.location.href = `https://investor.${baseDomain}/explore`;
         return null;
