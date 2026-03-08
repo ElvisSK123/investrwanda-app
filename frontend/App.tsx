@@ -52,7 +52,8 @@ const AccessGuard: React.FC<{
   // 1. Check Login
   if (!token || !storedUser) {
     if (!isLocalhost && requiredSubdomain) {
-      window.location.href = `https://investrwanda.today/auth`;
+      const baseDomain = hostname.split('.').slice(-2).join('.');
+      window.location.href = `https://${baseDomain}/auth`;
       return null;
     }
     return <Navigate to="/auth" replace />;
@@ -70,8 +71,9 @@ const AccessGuard: React.FC<{
         window.location.href = `http://localhost:20003/founder`;
         return null;
       }
-      if (!isLocalhost && hostname !== 'founder.investrwanda.today') {
-        window.location.href = `https://founder.investrwanda.today/`;
+      if (!isLocalhost && !hostname.startsWith('founder.')) {
+        const baseDomain = hostname.split('.').slice(-2).join('.');
+        window.location.href = `https://founder.${baseDomain}/`;
         return null;
       }
       return <Navigate to="/founder" />;
@@ -81,8 +83,9 @@ const AccessGuard: React.FC<{
         window.location.href = `http://localhost:30020/explore`;
         return null;
       }
-      if (!isLocalhost && hostname !== 'investor.investrwanda.today') {
-        window.location.href = `https://investor.investrwanda.today/explore`;
+      if (!isLocalhost && !hostname.startsWith('investor.')) {
+        const baseDomain = hostname.split('.').slice(-2).join('.');
+        window.location.href = `https://investor.${baseDomain}/explore`;
         return null;
       }
       return <Navigate to="/explore" />;
@@ -134,8 +137,9 @@ const RootRedirect: React.FC = () => {
         window.location.href = `http://localhost:30020/explore`;
         return null;
       }
-      if (!isLocalhost && hostname !== 'investor.investrwanda.today') {
-        window.location.href = `https://investor.investrwanda.today/explore`;
+      if (!isLocalhost && !hostname.startsWith('investor.')) {
+        const baseDomain = hostname.split('.').slice(-2).join('.');
+        window.location.href = `https://investor.${baseDomain}/explore`;
         return null;
       }
       return <Navigate to="/explore" replace />;
@@ -152,8 +156,8 @@ const App: React.FC = () => {
   const currentPort = window.location.port;
 
   // Subdomain Detection logic
-  const isInvestorSubdomain = hostname === 'investor.investrwanda.today';
-  const isFounderSubdomain = hostname === 'founder.investrwanda.today';
+  const isInvestorSubdomain = hostname.startsWith('investor.');
+  const isFounderSubdomain = hostname.startsWith('founder.');
 
   // --- 1. Investor Subdomain Tree ---
   // Localhost simulates this via the /explore path logic below, but in prod we branch entirely

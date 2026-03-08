@@ -53,14 +53,17 @@ const AuthPage: React.FC = () => {
         }
 
         // 2. Set Cookies securely tied to the wildcard domain 
-        // This ensures `investor.investrwanda.today` can read it when arriving from `investrwanda.today`
+        // This ensures subdomains can read it
         import('js-cookie').then((Cookies) => {
-            const domain = window.location.hostname.includes('investrwanda.today')
-                ? '.investrwanda.today'
-                : window.location.hostname;
+            const hostname = window.location.hostname;
+            const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+
+            // Extract base domain for production (works for investrwanda.today and vercel.app)
+            const baseDomain = isLocalhost ? hostname : hostname.split('.').slice(-2).join('.');
+            const cookieDomain = isLocalhost ? hostname : `.${baseDomain}`;
 
             Cookies.default.set('invest_rwanda_user', userData, {
-                domain,
+                domain: cookieDomain,
                 secure: true,
                 sameSite: 'Lax',
                 expires: 7
@@ -68,7 +71,7 @@ const AuthPage: React.FC = () => {
 
             if (token) {
                 Cookies.default.set('invest_rwanda_token', token, {
-                    domain,
+                    domain: cookieDomain,
                     secure: true,
                     sameSite: 'Lax',
                     expires: 7
@@ -77,14 +80,14 @@ const AuthPage: React.FC = () => {
 
             // Redirect logic based on role - Hard Direct to Subdomains in Production
             if (user.role === UserRole.ENTREPRENEUR) {
-                if (window.location.hostname.includes('investrwanda.today')) {
-                    window.location.href = 'https://founder.investrwanda.today/';
+                if (!isLocalhost) {
+                    window.location.href = `https://founder.${baseDomain}/`;
                 } else {
                     navigate('/founder');
                 }
             } else if (user.role === UserRole.INVESTOR) {
-                if (window.location.hostname.includes('investrwanda.today')) {
-                    window.location.href = 'https://investor.investrwanda.today/explore';
+                if (!isLocalhost) {
+                    window.location.href = `https://investor.${baseDomain}/explore`;
                 } else {
                     navigate('/explore');
                 }
