@@ -4,7 +4,6 @@ import Cookies from 'js-cookie';
 
 // Layouts
 import PublicLayout from './src/layouts/PublicLayout';
-import FounderLayout from './src/layouts/FounderLayout';
 import InvestorLayout from './src/layouts/InvestorLayout';
 
 // Public Pages
@@ -16,10 +15,6 @@ import PrivacyPolicy from './src/pages/public/PrivacyPolicy';
 import TermsAndConditions from './src/pages/public/TermsAndConditions';
 import AuthPage from './src/pages/auth/AuthPage';
 import FAQ from './src/components/FAQ';
-
-// Founder Pages
-import FounderDashboard from './src/pages/founder/Dashboard';
-import CreateListing from './src/pages/founder/CreateListing';
 
 // Investor Pages
 import InvestorDashboard from './src/pages/investor/Dashboard';
@@ -69,18 +64,6 @@ const AccessGuard: React.FC<{
   const isAllowed = allowedRoles.includes(userRole as UserRole);
 
   if (!isAllowed) {
-    if (userRole === UserRole.ENTREPRENEUR) {
-      if (isLocalhost && currentPort !== '20003') {
-        window.location.href = `http://localhost:20003/founder`;
-        return null;
-      }
-      if (!isLocalhost && !hostname.startsWith('founder.') && !hostname.endsWith('.vercel.app')) {
-        const baseDomain = hostname.split('.').slice(-2).join('.');
-        window.location.href = `https://founder.${baseDomain}/`;
-        return null;
-      }
-      return <Navigate to="/founder" />;
-    }
     if (userRole === UserRole.INVESTOR) {
       if (isLocalhost && currentPort !== '30020') {
         window.location.href = `http://localhost:30020/explore`;
@@ -118,7 +101,6 @@ const RootRedirect: React.FC = () => {
   const currentPort = window.location.port;
   const hostname = window.location.hostname;
   const isLocalhost = hostname === 'localhost';
-  const isFounderPort = currentPort === '20003';
 
   let storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
   if (!storedUser) storedUser = Cookies.get('invest_rwanda_user') || null;
@@ -127,24 +109,7 @@ const RootRedirect: React.FC = () => {
   const userRole = user?.role?.toUpperCase();
 
   if (user) {
-    if (userRole === UserRole.ENTREPRENEUR || userRole === 'FOUNDER' || userRole === 'SELLER') {
-      if (isLocalhost && !isFounderPort) {
-        window.location.href = `http://localhost:20003/founder`;
-        return null;
-      }
-      if (!isLocalhost && !hostname.startsWith('founder.') && !hostname.endsWith('.vercel.app')) {
-        const baseDomain = hostname.split('.').slice(-2).join('.');
-        window.location.href = `https://founder.${baseDomain}/`;
-        return null;
-      }
-      return <Navigate to="/founder" replace />;
-    }
-
     if (userRole === UserRole.INVESTOR || userRole === UserRole.ADMIN) {
-      if (isLocalhost && isFounderPort) {
-        window.location.href = `http://localhost:30020/explore`;
-        return null;
-      }
       if (!isLocalhost && !hostname.startsWith('investor.') && !hostname.endsWith('.vercel.app')) {
         const baseDomain = hostname.split('.').slice(-2).join('.');
         window.location.href = `https://investor.${baseDomain}/explore`;
@@ -154,27 +119,23 @@ const RootRedirect: React.FC = () => {
     }
   }
 
-  if (isLocalhost && isFounderPort) return <Navigate to="/auth" replace />;
   return <Navigate to="/" replace />;
 };
 
 const App: React.FC = () => {
   const hostname = window.location.hostname;
   const isLocalhost = hostname === 'localhost';
-  const currentPort = window.location.port;
 
   // Subdomain Detection logic
   const isInvestorSubdomain = hostname.startsWith('investor.');
   const isFounderSubdomain = hostname.startsWith('founder.');
 
   // --- 1. Investor Subdomain Tree ---
-  // Localhost simulates this via the /explore path logic below, but in prod we branch entirely
   if (isInvestorSubdomain) {
     return (
       <BrowserRouter>
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
-          {/* Support vanity URLs and implicit /explore root locally on subdomain root */}
           <Route
             path="/:titleSlug?"
             element={
@@ -193,32 +154,7 @@ const App: React.FC = () => {
     );
   }
 
-  // --- 2. Founder Subdomain Tree ---
-  if (isFounderSubdomain || (isLocalhost && currentPort === '20003')) {
-    return (
-      <BrowserRouter>
-        <Routes>
-          <Route path="/auth" element={<AuthPage />} />
-          <Route
-            path="/founder/*"
-            element={
-              <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003" subdomain="founder">
-                <FounderLayout />
-              </AccessGuard>
-            }
-          >
-            <Route index element={<FounderDashboard />} />
-            <Route path="create" element={<CreateListing />} />
-          </Route>
-          {/* Default to founder */}
-          <Route path="/" element={<Navigate to="/founder" replace />} />
-          <Route path="*" element={<Navigate to="/founder" replace />} />
-        </Routes>
-      </BrowserRouter>
-    );
-  }
-
-  // --- 3. Default Public Tree (investrwanda.today or Localhost 30020) ---
+  // --- 2. Default Public Tree (investrwanda.today or Localhost 30020) ---
   return (
     <BrowserRouter>
       <Routes>
@@ -244,19 +180,6 @@ const App: React.FC = () => {
           }
         >
           <Route index element={<InvestorDashboard />} />
-        </Route>
-
-        {/* Founder Routes (for Vercel/Path-based access) */}
-        <Route
-          path="/founder/*"
-          element={
-            <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003" subdomain="founder">
-              <FounderLayout />
-            </AccessGuard>
-          }
-        >
-          <Route index element={<FounderDashboard />} />
-          <Route path="create" element={<CreateListing />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
