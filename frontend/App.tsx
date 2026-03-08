@@ -159,7 +159,7 @@ const App: React.FC = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<PublicLayout />}>
-          <Route index element={<RootRedirect />} />
+          <Route index element={<Home />} />
           <Route path="Opportunities" element={<Marketplace />} />
           <Route path="listing/:id" element={<ListingDetail />} />
           <Route path="about" element={<About />} />

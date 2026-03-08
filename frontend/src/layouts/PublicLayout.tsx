@@ -7,6 +7,10 @@ import { AppView } from '../types';
 const PublicLayout: React.FC = () => {
     const navigate = useNavigate();
 
+    // Get user from storage
+    const storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
+    const user = storedUser ? JSON.parse(storedUser) : null;
+
     const handleNavigate = (view: AppView) => {
         window.scrollTo(0, 0);
         switch (view) {
@@ -44,7 +48,7 @@ const PublicLayout: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-white selection:bg-blue-600 selection:text-white">
-            <Navbar onNavigate={handleNavigate} onDashboard={handleDashboard} onInvestor={handleInvestor} />
+            <Navbar onNavigate={handleNavigate} onDashboard={handleDashboard} onInvestor={handleInvestor} user={user} />
             <main className="flex flex-col bg-white">
                 <Outlet />
             </main>

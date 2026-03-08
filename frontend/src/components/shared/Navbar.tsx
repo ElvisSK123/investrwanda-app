@@ -8,9 +8,10 @@ interface NavbarProps {
   onNavigate: (view: AppView) => void;
   onDashboard: () => void;
   onInvestor: () => void;
+  user?: any;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ onNavigate, onDashboard, onInvestor }) => {
+const Navbar: React.FC<NavbarProps> = ({ onNavigate, onDashboard, onInvestor, user }) => {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -61,12 +62,21 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, onDashboard, onInvestor }) 
         <div className="hidden lg:flex items-center space-x-3 lg:space-x-4 shrink-0">
 
 
-          <button
-            onClick={() => navigate('/auth?role=investor')}
-            className="px-6 lg:px-8 py-3 text-[10px] lg:text-xs font-black bg-slate-950 text-white rounded-full hover:bg-blue-600 shadow-lg shadow-slate-900/10 transition-all active:scale-95 whitespace-nowrap"
-          >
-            Invest Now
-          </button>
+          {user ? (
+            <button
+              onClick={() => onInvestor()}
+              className="px-6 lg:px-8 py-3 text-[10px] lg:text-xs font-black bg-blue-600 text-white rounded-full hover:bg-blue-700 shadow-lg shadow-blue-900/10 transition-all active:scale-95 whitespace-nowrap"
+            >
+              Investor Dashboard
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/auth?role=investor')}
+              className="px-6 lg:px-8 py-3 text-[10px] lg:text-xs font-black bg-slate-950 text-white rounded-full hover:bg-blue-600 shadow-lg shadow-slate-900/10 transition-all active:scale-95 whitespace-nowrap"
+            >
+              Invest Now
+            </button>
+          )}
         </div>
 
         {/* Mobile & Tablet Toggle (Smaller than Desktop) */}
@@ -125,12 +135,21 @@ const Navbar: React.FC<NavbarProps> = ({ onNavigate, onDashboard, onInvestor }) 
               ))}
 
               <div className="w-full pt-4">
-                <button
-                  onClick={() => { navigate('/auth?role=investor'); setIsMenuOpen(false); }}
-                  className="w-full py-4 bg-slate-950 text-white font-black text-lg rounded-full shadow-2xl shadow-slate-900/20 hover:bg-blue-600 active:scale-[0.98] transition-all"
-                >
-                  Invest Now
-                </button>
+                {user ? (
+                  <button
+                    onClick={() => { onInvestor(); setIsMenuOpen(false); }}
+                    className="w-full py-4 bg-blue-600 text-white font-black text-lg rounded-full shadow-2xl shadow-blue-900/20 hover:bg-blue-700 active:scale-[0.98] transition-all"
+                  >
+                    Investor Dashboard
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => { navigate('/auth?role=investor'); setIsMenuOpen(false); }}
+                    className="w-full py-4 bg-slate-950 text-white font-black text-lg rounded-full shadow-2xl shadow-slate-900/20 hover:bg-blue-600 active:scale-[0.98] transition-all"
+                  >
+                    Invest Now
+                  </button>
+                )}
               </div>
             </nav>
           </div>
