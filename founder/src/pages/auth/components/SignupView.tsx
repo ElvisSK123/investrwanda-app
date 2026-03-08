@@ -2,23 +2,21 @@
 import React, { useState } from 'react';
 import { authService } from '../../../services/authService';
 import { UserRole, User } from '../../../types';
-import { MapPin, User as UserIcon, Briefcase, Mail, Building, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { MapPin, User as UserIcon, Mail, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
 import { COUNTRIES } from '../../../utils/countries';
 import { ConfirmModal } from '../../../components/ConfirmModal';
-// ... existing imports ...
-// (Note: I'll adjust the imports in the actual replace call below)
 
 interface SignupViewProps {
   onSwitchToLogin: () => void;
   onSignupComplete: (userData: Partial<User>, token?: string) => void;
   initialRole?: UserRole;
-  isFounderPort?: boolean;
 }
 
-const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComplete, initialRole, isFounderPort }) => {
+const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComplete }) => {
   const [step, setStep] = useState(1);
   const [showCountryList, setShowCountryList] = useState(false);
-  const [role, setRole] = useState<UserRole>(isFounderPort ? UserRole.ENTREPRENEUR : (initialRole || UserRole.INVESTOR));
+  // Default to Entepreneur in this portal
+  const [role] = useState<UserRole>(UserRole.ENTREPRENEUR);
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -30,7 +28,6 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
     businessLocation: ''
   });
 
-  // Confirmation Modals State
   const [confirmModalConfig, setConfirmModalConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -48,7 +45,7 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData({ ...formData, [e.target.id || e.target.name]: e.target.value });
   };
 
   const handleNext = async () => {
@@ -59,14 +56,13 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
           fullName: formData.fullName,
           email: formData.email,
           password: formData.password,
-          role: role,
+          role: UserRole.ENTREPRENEUR,
           location: formData.country,
           phone: formData.phone,
           businessName: formData.businessName,
           sector: formData.sector
         });
 
-        // Pass full user data and token to completion handler
         onSignupComplete(response.user as Partial<User>, response.token);
       } catch (error: any) {
         console.error('Signup failed:', error);
@@ -79,7 +75,7 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
             type: "warning",
             confirmText: "Log In",
             onConfirm: () => {
-              setConfirmModalConfig((prev: any) => ({ ...prev, isOpen: false }));
+              setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }));
               onSwitchToLogin();
             }
           });
@@ -93,24 +89,11 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
           message: errorMessage,
           type: "danger",
           confirmText: "Try Again",
-          onConfirm: () => setConfirmModalConfig((prev: any) => ({ ...prev, isOpen: false }))
+          onConfirm: () => setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }))
         });
       }
     }
   };
-
-  const allRoles = [
-    {
-      id: UserRole.INVESTOR,
-      label: 'Investor',
-      desc: 'Discover opportunities in Rwanda',
-      icon: <Briefcase className="w-5 h-5" />
-    },
-
-  ];
-
-  // On the main public port, only investors can sign up. Entrepreneurs use the External Portal.
-  const roles = isFounderPort ? allRoles : allRoles.filter(r => r.id === UserRole.INVESTOR);
 
   return (
     <div className="glass-effect p-8 md:p-10 rounded-[2.5rem] shadow-2xl transition-all duration-500 max-h-[98vh] flex flex-col w-full border border-white/10">
@@ -121,7 +104,7 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
           </button>
         )}
         <div className="flex-1">
-          <h1 className="text-xl font-bold text-white tracking-tight">Create Account</h1>
+          <h1 className="text-xl font-bold text-white tracking-tight">Request Management Access</h1>
           <div className="flex gap-1 mt-1.5">
             <div className={`h-1 flex-1 rounded-full transition-all duration-500 ${step >= 1 ? 'bg-blue-500' : 'bg-white/10'}`}></div>
             <div className={`h-1 flex-1 rounded-full transition-all duration-500 ${step >= 2 ? 'bg-blue-500' : 'bg-white/10'}`}></div>
@@ -130,36 +113,8 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
       </div>
 
       {step === 1 && (
-        <div className="space-y-3 animate-in fade-in slide-in-from-right-4 duration-500">
-          {!isFounderPort && (
-            <>
-              <p className="text-blue-200/50 text-[9px] font-bold tracking-[0.2em] uppercase ml-1">I am an...</p>
-
-              <div className="grid grid-cols-1 gap-2">
-                {roles.map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => setRole(r.id)}
-                    className={`p-3 rounded-[1.5rem] flex items-center gap-3 text-left transition-all border-2 ${role === r.id
-                      ? 'bg-blue-600/20 border-blue-500/50 shadow-lg shadow-blue-500/5'
-                      : 'bg-white/5 border-white/5 hover:border-white/10'
-                      }`}
-                  >
-                    <div className={`p-2 rounded-xl ${role === r.id ? 'bg-blue-500 text-white' : 'bg-white/10 text-blue-400'}`}>
-                      {r.icon}
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-white font-bold text-sm leading-tight">{r.label}</h3>
-                      <p className="text-blue-200/40 text-[10px] leading-tight">{r.desc}</p>
-                    </div>
-                    {role === r.id && <CheckCircle className="w-4 h-4 text-blue-500 shrink-0" />}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          <div className="space-y-2 pt-1">
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-500">
+          <div className="space-y-3">
             <div className="relative group">
               <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 group-focus-within:text-blue-300 transition-colors" />
               <input
@@ -196,7 +151,6 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
       {step === 2 && (
         <div className="space-y-3 animate-in fade-in slide-in-from-right-4 duration-500">
           <div className="grid grid-cols-1 gap-2">
-            {/* Custom Searchable Country Dropdown */}
             <div className="relative group">
               <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 group-focus-within:text-blue-300 transition-colors z-10" />
 
@@ -233,7 +187,6 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
                 )}
               </div>
 
-              {/* Overlay to close dropdown when clicking outside simplified for this view */}
               {showCountryList && (
                 <div
                   className="fixed inset-0 z-40"
@@ -263,24 +216,23 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
             onClick={handleNext}
             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-2xl transition-all shadow-xl shadow-blue-600/20 mt-2 text-sm"
           >
-            Create {isFounderPort ? 'Entrepreneur' : (role.charAt(0) + role.slice(1).toLowerCase())} Account
+            Create Entrepreneur Account
           </button>
         </div>
       )}
 
       <div className="text-center mt-4">
         <p className="text-blue-200/40 text-[10px] mb-0.5">
-          Already have an account?
+          Already authorized?
         </p>
         <button onClick={onSwitchToLogin} className="text-blue-400 font-bold hover:underline text-sm transition-all">
-          Log in
+          Log in to Portal
         </button>
       </div>
 
-      {/* Confirmation Modal Overlay */}
       <ConfirmModal
         isOpen={confirmModalConfig.isOpen}
-        onClose={() => setConfirmModalConfig((prev: any) => ({ ...prev, isOpen: false }))}
+        onClose={() => setConfirmModalConfig((prev) => ({ ...prev, isOpen: false }))}
         onConfirm={confirmModalConfig.onConfirm}
         title={confirmModalConfig.title}
         message={confirmModalConfig.message}

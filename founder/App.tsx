@@ -14,14 +14,8 @@ import { UserRole } from './src/types';
 
 const AccessGuard: React.FC<{
     children: React.ReactNode,
-    allowedRoles: UserRole[],
-    requiredPort: string,
-    subdomain?: 'investor' | 'founder'
-}> = ({ children, allowedRoles, requiredPort, subdomain }) => {
-    const currentPort = window.location.port;
-    const hostname = window.location.hostname;
-    const isLocalhost = hostname === 'localhost';
-
+    allowedRoles: UserRole[]
+}> = ({ children, allowedRoles }) => {
     // Read auth token from localStorage OR js-cookie
     let storedUser = localStorage.getItem('invest_rwanda_user') || localStorage.getItem('user');
     let token = localStorage.getItem('invest_rwanda_token') || localStorage.getItem('token');
@@ -63,7 +57,7 @@ const App: React.FC = () => {
                 <Route
                     path="/founder/*"
                     element={
-                        <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR]} requiredPort="20003" subdomain="founder">
+                        <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR]}>
                             <FounderLayout />
                         </AccessGuard>
                     }
