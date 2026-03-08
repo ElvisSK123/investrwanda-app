@@ -599,16 +599,17 @@ const runListingsMigration = async () => {
     }
 };
 
-if (process.env.NODE_ENV !== 'production') {
+// Start server logic: Listen on port for local and Railway, but skip for Vercel (serverless)
+if (process.env.NODE_ENV !== 'production' || process.env.RAILWAY_ENVIRONMENT) {
     server.listen(PORT, async () => {
         console.log(`Server running on port ${PORT}`);
-        console.log(`API available at http://localhost:${PORT}`);
+        console.log(`API available at domain Root`);
         console.log(`WebSocket server ready`);
         await runInvestmentsMigration();
         await runListingsMigration();
     });
 } else {
-    // In production (Vercel), we manually trigger the migration here
+    // In production (Vercel serverless), we just trigger migrations
     runInvestmentsMigration().catch(console.error);
     runListingsMigration().catch(console.error);
 }
