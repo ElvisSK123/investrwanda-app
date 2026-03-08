@@ -18,7 +18,7 @@ class WebSocketService {
                 return;
             }
 
-            const serverUrl = import.meta.env.VITE_WS_URL || 'http://localhost:5000';
+            const serverUrl = import.meta.env.VITE_WS_URL || 'https://investrwanda-app-blue.vercel.app';
 
             this.socket = io(serverUrl, {
                 auth: { token },
