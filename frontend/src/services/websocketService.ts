@@ -1,6 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 
 type EventCallback = (...args: any[]) => void;
+const BACKEND_WS_URL = 'https://investrwanda-app-blue.vercel.app';
 
 class WebSocketService {
     private socket: Socket | null = null;
@@ -18,7 +19,12 @@ class WebSocketService {
                 return;
             }
 
-            const serverUrl = import.meta.env.VITE_WS_URL || 'https://investrwanda-app-blue.vercel.app';
+            const envWsUrl = import.meta.env.VITE_WS_URL;
+            const host = typeof window !== 'undefined' ? window.location.hostname : '';
+            const runningOnFrontendVercel = host === 'investrwanda.vercel.app' || host.endsWith('.vercel.app');
+            const serverUrl = runningOnFrontendVercel
+                ? BACKEND_WS_URL
+                : (envWsUrl || BACKEND_WS_URL);
 
             this.socket = io(serverUrl, {
                 auth: { token },

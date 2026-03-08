@@ -1,7 +1,14 @@
 import axios from 'axios';
 
-// Base API URL - adjust based on environment
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://investrwanda-app-blue.vercel.app/api';
+const BACKEND_BASE_URL = 'https://investrwanda-app-blue.vercel.app/api';
+const envApiUrl = import.meta.env.VITE_API_URL;
+const host = typeof window !== 'undefined' ? window.location.hostname : '';
+const runningOnFrontendVercel = host === 'investrwanda.vercel.app' || host.endsWith('.vercel.app');
+
+// Guard against bad deploy env where VITE_API_URL is "/api" on frontend domain.
+const API_BASE_URL = runningOnFrontendVercel
+    ? BACKEND_BASE_URL
+    : (envApiUrl || BACKEND_BASE_URL);
 
 const apiClient = axios.create({
     baseURL: API_BASE_URL,
