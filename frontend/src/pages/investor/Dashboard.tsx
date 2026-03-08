@@ -136,6 +136,20 @@ const InvestorDashboard: React.FC = () => {
   });
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [showAvatarDropdown, setShowAvatarDropdown] = useState(false);
+  // Effect to sync view with URL
+  useEffect(() => {
+    if (titleSlug === 'profile') {
+      setActiveView('profile');
+      setSelectedOpportunity(null);
+    } else if (titleSlug === 'settings') {
+      setActiveView('settings');
+      setSelectedOpportunity(null);
+    } else if (titleSlug === 'explore' || !titleSlug) {
+      setActiveView('dashboard');
+      setSelectedOpportunity(null);
+    }
+  }, [titleSlug]);
+
   const avatarDropdownRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Confirmation Modals State
@@ -478,15 +492,18 @@ const InvestorDashboard: React.FC = () => {
   useEffect(() => {
     if (opportunities.length === 0) return; // Wait for data to load
 
-    if (titleSlug && titleSlug !== 'explore') {
+    const reservedKeywords = ['profile', 'settings', 'explore'];
+    if (titleSlug && !reservedKeywords.includes(titleSlug)) {
       // Find the opportunity that matches this slug
       const found = opportunities.find(opt => opt.title && createSlug(opt.title) === titleSlug);
       if (found && (!selectedOpportunity || found.id !== selectedOpportunity.id)) {
         setSelectedOpportunity(found);
+        setActiveView('dashboard');
       } else if (!found) {
         // Clear selection if invalid slug
+        setSelectedOpportunity(null);
       }
-    } else if (selectedOpportunity && location.pathname === '/explore') {
+    } else if (selectedOpportunity && (location.pathname === '/explore' || reservedKeywords.includes(titleSlug || ''))) {
       setSelectedOpportunity(null);
     }
   }, [titleSlug, opportunities, location.pathname]);
@@ -698,7 +715,7 @@ const InvestorDashboard: React.FC = () => {
       {/* Navigation Bar - Glassmorphism Refresh */}
       <nav className="sticky top-0 z-50 bg-white/70 backdrop-blur-xl border-b border-white/20 px-4 py-3 sm:px-6 sm:py-4 md:px-12 flex items-center justify-between shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
         <div className="flex items-center gap-10">
-          <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => navigate(window.location.hostname === 'localhost' ? '/explore' : '/')}>
+          <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => navigate('/explore')}>
             <div className="w-11 h-11 bg-slate-950 rounded-xl flex items-center justify-center shadow-xl group-hover:bg-blue-600 transition-all duration-300 transform group-hover:scale-105">
               <span className="text-white font-black text-xl">R</span>
             </div>
@@ -880,10 +897,7 @@ const InvestorDashboard: React.FC = () => {
                   </div>
                   <button
                     onClick={() => {
-                      setActiveView('profile');
-                      if (titleSlug && titleSlug !== 'explore') {
-                        navigate(window.location.hostname === 'localhost' ? '/explore' : '/');
-                      }
+                      navigate('/profile');
                       setIsAccountMenuOpen(false);
                     }}
                     className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
@@ -892,10 +906,7 @@ const InvestorDashboard: React.FC = () => {
                   </button>
                   <button
                     onClick={() => {
-                      setActiveView('settings');
-                      if (titleSlug && titleSlug !== 'explore') {
-                        navigate(window.location.hostname === 'localhost' ? '/explore' : '/');
-                      }
+                      navigate('/settings');
                       setIsAccountMenuOpen(false);
                     }}
                     className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-all group"
@@ -1262,7 +1273,7 @@ const InvestorDashboard: React.FC = () => {
               meetings={meetings}
               activities={notifications}
               savedListings={savedListings}
-              onBack={() => setActiveView('dashboard')}
+              onBack={() => navigate('/explore')}
               onEditProfile={() => setIsEditing(true)}
               onViewOpportunity={handleViewOpportunity}
               toggleSave={toggleSave}
@@ -1273,7 +1284,7 @@ const InvestorDashboard: React.FC = () => {
               <div className="py-16 px-6 md:px-12">
                 <div className="max-w-5xl mx-auto">
                   <button
-                    onClick={() => setActiveView('dashboard')}
+                    onClick={() => navigate('/explore')}
                     className="flex items-center gap-2 text-slate-500 hover:text-blue-600 transition-colors mb-8 font-bold text-sm group"
                   >
                     <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />

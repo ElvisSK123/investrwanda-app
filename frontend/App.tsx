@@ -119,7 +119,7 @@ const RootRedirect: React.FC = () => {
     }
   }
 
-  return <Navigate to="/" replace />;
+  return <Home />;
 };
 
 const App: React.FC = () => {
@@ -159,7 +159,7 @@ const App: React.FC = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<PublicLayout />}>
-          <Route index element={<Home />} />
+          <Route index element={<RootRedirect />} />
           <Route path="Opportunities" element={<Marketplace />} />
           <Route path="listing/:id" element={<ListingDetail />} />
           <Route path="about" element={<About />} />
