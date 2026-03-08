@@ -30,8 +30,8 @@ const AccessGuard: React.FC<{
   children: React.ReactNode,
   allowedRoles: UserRole[],
   requiredPort: string,
-  requiredSubdomain?: string
-}> = ({ children, allowedRoles, requiredPort, requiredSubdomain }) => {
+  subdomain?: 'investor' | 'founder'
+}> = ({ children, allowedRoles, requiredPort, subdomain }) => {
   const currentPort = window.location.port;
   const hostname = window.location.hostname;
   const isLocalhost = hostname === 'localhost';
@@ -51,10 +51,13 @@ const AccessGuard: React.FC<{
 
   // 1. Check Login
   if (!token || !storedUser) {
-    if (!isLocalhost && requiredSubdomain) {
-      const baseDomain = hostname.split('.').slice(-2).join('.');
-      window.location.href = `https://${baseDomain}/auth`;
-      return null;
+    if (!isLocalhost && subdomain) {
+      const isVercel = hostname.endsWith('.vercel.app');
+      if (!isVercel) {
+        const baseDomain = hostname.split('.').slice(-2).join('.');
+        window.location.href = `https://${baseDomain}/auth`;
+        return null;
+      }
     }
     return <Navigate to="/auth" replace />;
   }
@@ -71,7 +74,7 @@ const AccessGuard: React.FC<{
         window.location.href = `http://localhost:20003/founder`;
         return null;
       }
-      if (!isLocalhost && !hostname.startsWith('founder.')) {
+      if (!isLocalhost && !hostname.startsWith('founder.') && !hostname.endsWith('.vercel.app')) {
         const baseDomain = hostname.split('.').slice(-2).join('.');
         window.location.href = `https://founder.${baseDomain}/`;
         return null;
@@ -99,9 +102,13 @@ const AccessGuard: React.FC<{
     return null;
   }
 
-  if (!isLocalhost && requiredSubdomain && hostname !== requiredSubdomain) {
-    window.location.href = `https://${requiredSubdomain}${window.location.pathname}`;
-    return null;
+  if (!isLocalhost && subdomain) {
+    const isVercel = hostname.endsWith('.vercel.app');
+    if (!isVercel && !hostname.startsWith(`${subdomain}.`)) {
+      const baseDomain = hostname.split('.').slice(-2).join('.');
+      window.location.href = `https://${subdomain}.${baseDomain}${window.location.pathname}`;
+      return null;
+    }
   }
 
   return <>{children}</>;
@@ -125,8 +132,9 @@ const RootRedirect: React.FC = () => {
         window.location.href = `http://localhost:20003/founder`;
         return null;
       }
-      if (!isLocalhost && hostname !== 'founder.investrwanda.today') {
-        window.location.href = `https://founder.investrwanda.today/`;
+      if (!isLocalhost && !hostname.startsWith('founder.') && !hostname.endsWith('.vercel.app')) {
+        const baseDomain = hostname.split('.').slice(-2).join('.');
+        window.location.href = `https://founder.${baseDomain}/`;
         return null;
       }
       return <Navigate to="/founder" replace />;
@@ -137,7 +145,7 @@ const RootRedirect: React.FC = () => {
         window.location.href = `http://localhost:30020/explore`;
         return null;
       }
-      if (!isLocalhost && !hostname.startsWith('investor.')) {
+      if (!isLocalhost && !hostname.startsWith('investor.') && !hostname.endsWith('.vercel.app')) {
         const baseDomain = hostname.split('.').slice(-2).join('.');
         window.location.href = `https://investor.${baseDomain}/explore`;
         return null;
@@ -170,7 +178,7 @@ const App: React.FC = () => {
           <Route
             path="/:titleSlug?"
             element={
-              <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" requiredSubdomain="investor.investrwanda.today">
+              <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" subdomain="investor">
                 <InvestorLayout />
               </AccessGuard>
             }
@@ -194,7 +202,7 @@ const App: React.FC = () => {
           <Route
             path="/founder/*"
             element={
-              <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003" requiredSubdomain="founder.investrwanda.today">
+              <AccessGuard allowedRoles={[UserRole.ENTREPRENEUR, UserRole.ADMIN]} requiredPort="20003" subdomain="founder">
                 <FounderLayout />
               </AccessGuard>
             }
@@ -230,7 +238,7 @@ const App: React.FC = () => {
         <Route
           path="/:titleSlug"
           element={
-            <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" requiredSubdomain="investor.investrwanda.today">
+            <AccessGuard allowedRoles={[UserRole.INVESTOR, UserRole.ADMIN]} requiredPort="30020" subdomain="investor">
               <InvestorLayout />
             </AccessGuard>
           }

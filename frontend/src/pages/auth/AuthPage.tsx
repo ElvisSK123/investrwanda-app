@@ -78,15 +78,15 @@ const AuthPage: React.FC = () => {
                 });
             }
 
-            // Redirect logic based on role - Hard Direct to Subdomains in Production
+            // Redirect logic based on role - Hard Direct to Subdomains ONLY on custom domains
             if (user.role === UserRole.ENTREPRENEUR) {
-                if (!isLocalhost) {
+                if (!isLocalhost && !hostname.endsWith('.vercel.app')) {
                     window.location.href = `https://founder.${baseDomain}/`;
                 } else {
                     navigate('/founder');
                 }
             } else if (user.role === UserRole.INVESTOR) {
-                if (!isLocalhost) {
+                if (!isLocalhost && !hostname.endsWith('.vercel.app')) {
                     window.location.href = `https://investor.${baseDomain}/explore`;
                 } else {
                     navigate('/explore');
