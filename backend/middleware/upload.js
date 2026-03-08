@@ -2,11 +2,20 @@ const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const multer = require('multer');
 
-// Configure Cloudinary with environment variables or fallback values
+const isProduction = process.env.NODE_ENV === 'production';
+const cloudName = process.env.CLOUDINARY_CLOUD_NAME || (isProduction ? null : 'dev_cloud_name');
+const apiKey = process.env.CLOUDINARY_API_KEY || (isProduction ? null : 'dev_api_key');
+const apiSecret = process.env.CLOUDINARY_API_SECRET || (isProduction ? null : 'dev_api_secret');
+
+if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error('CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET are required in production');
+}
+
+// Configure Cloudinary with environment variables
 cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'du6acoifn',
-    api_key: process.env.CLOUDINARY_API_KEY || '764861517249128',
-    api_secret: process.env.CLOUDINARY_API_SECRET || 'lShWoCbaIndNGxerRexWeIeyfAQ'
+    cloud_name: cloudName,
+    api_key: apiKey,
+    api_secret: apiSecret
 });
 
 // Setup multer-storage-cloudinary

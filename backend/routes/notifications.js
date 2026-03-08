@@ -14,22 +14,22 @@ router.get('/', async (req, res) => {
         // Check if table exists
         const tableCheck = await pool.query(`
             SELECT EXISTS (
-                SELECT FROM information_schema.tables 
-                WHERE table_schema = 'public' 
+                SELECT 1 FROM information_schema.tables
+                WHERE table_schema = DATABASE()
                 AND table_name = 'notifications'
-            );
+            ) AS table_exists;
         `);
 
-        if (!tableCheck.rows[0].exists) {
+        if (!tableCheck.rows[0].table_exists) {
             // Create table if it doesn't exist
             await pool.query(`
                 CREATE TABLE IF NOT EXISTS notifications (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER REFERENCES users(id),
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT,
                     title VARCHAR(255) NOT NULL,
                     message TEXT NOT NULL,
                     type VARCHAR(50) DEFAULT 'info',
-                    is_read BOOLEAN DEFAULT FALSE,
+                    is_read TINYINT(1) DEFAULT 0,
                     link VARCHAR(255),
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );

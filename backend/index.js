@@ -31,8 +31,13 @@ const { initializeWebSocket } = require('./websocket');
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET || '2d5fbee645d959d884d7df4420f973df5f943646932ed4b7f71ad16f3ed6dd63e1da44075661a56b9e355d40966659ad0e0a0b8870d5c536bac98eb035483053';
+const isProduction = process.env.NODE_ENV === 'production';
+const JWT_SECRET = process.env.JWT_SECRET || (isProduction ? null : 'dev_jwt_secret_change_me');
 const API_PREFIX = '/api';
+
+if (!JWT_SECRET) {
+    throw new Error('JWT_SECRET is required in production');
+}
 
 // Initialize WebSocket
 const io = initializeWebSocket(server, pool);

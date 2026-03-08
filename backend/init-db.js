@@ -1,33 +1,16 @@
-const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
-
-const config = process.env.DATABASE_URL
-    ? {
-        connectionString: process.env.DATABASE_URL,
-        ssl: {
-            rejectUnauthorized: false
-        }
-    }
-    : {
-        user: process.env.DB_USER,
-        host: process.env.DB_HOST,
-        database: process.env.DB_NAME,
-        password: process.env.DB_PASSWORD,
-        port: process.env.DB_PORT ? Number(process.env.DB_PORT) : undefined
-    };
-
-const pool = new Pool(config);
+const pool = require('./database');
 
 async function initializeDatabase() {
     try {
         console.log('Connecting to database...');
 
-        const schemaPath = path.join(__dirname, 'db', 'schema.sql');
-        const userSchemaPath = path.join(__dirname, 'db', 'user_schema.sql');
-        const adminSchemaPath = path.join(__dirname, 'db', 'admin_schema.sql');
-        const messagesSchemaPath = path.join(__dirname, 'db', 'messages_schema.sql');
+        const schemaPath = path.join(__dirname, 'db', 'schema.mysql.sql');
+        const userSchemaPath = path.join(__dirname, 'db', 'user_schema.mysql.sql');
+        const adminSchemaPath = path.join(__dirname, 'db', 'admin_schema.mysql.sql');
+        const messagesSchemaPath = path.join(__dirname, 'db', 'messages_schema.mysql.sql');
 
         console.log('Reading schemas...');
         const userSchema = fs.readFileSync(userSchemaPath, 'utf8');

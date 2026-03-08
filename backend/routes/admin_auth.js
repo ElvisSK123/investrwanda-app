@@ -3,8 +3,12 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
-// Change to strong secret in production
-const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || 'invest_rwanda_admin_secret_key_2026';
+const isProduction = process.env.NODE_ENV === 'production';
+const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || (isProduction ? null : 'dev_admin_jwt_secret_change_me');
+
+if (!ADMIN_JWT_SECRET) {
+    throw new Error('ADMIN_JWT_SECRET is required in production');
+}
 
 /**
  * POST /api/admin-auth/login

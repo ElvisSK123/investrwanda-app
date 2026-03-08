@@ -3,6 +3,69 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { authenticateToken, requireOwnership } = require('../middleware/auth');
 
+const hydrateListings = async (pool, listings) => {
+  if (!listings || listings.length === 0) return listings;
+
+  const ids = listings.map((l) => l.id);
+  const placeholders = ids.map((_, i) => `$${i + 1}`).join(', ');
+
+  const [imagesResult, documentsResult, teamResult] = await Promise.all([
+    pool.query(
+      `SELECT id, listing_id, image_url, is_primary FROM listing_images WHERE listing_id IN (${placeholders}) ORDER BY id ASC`,
+      ids
+    ),
+    pool.query(
+      `SELECT id, listing_id, document_type, document_url, file_name, file_size FROM listing_documents WHERE listing_id IN (${placeholders}) ORDER BY id ASC`,
+      ids
+    ),
+    pool.query(
+      `SELECT id, listing_id, name, role, image_url, experience FROM listing_team_members WHERE listing_id IN (${placeholders}) ORDER BY id ASC`,
+      ids
+    )
+  ]);
+
+  const imagesByListing = {};
+  const documentsByListing = {};
+  const teamByListing = {};
+
+  for (const row of imagesResult.rows) {
+    if (!imagesByListing[row.listing_id]) imagesByListing[row.listing_id] = [];
+    imagesByListing[row.listing_id].push({
+      id: row.id,
+      url: row.image_url,
+      isPrimary: !!row.is_primary
+    });
+  }
+
+  for (const row of documentsResult.rows) {
+    if (!documentsByListing[row.listing_id]) documentsByListing[row.listing_id] = [];
+    documentsByListing[row.listing_id].push({
+      id: row.id,
+      type: row.document_type,
+      url: row.document_url,
+      fileName: row.file_name,
+      fileSize: row.file_size
+    });
+  }
+
+  for (const row of teamResult.rows) {
+    if (!teamByListing[row.listing_id]) teamByListing[row.listing_id] = [];
+    teamByListing[row.listing_id].push({
+      name: row.name,
+      role: row.role,
+      avatar: row.image_url,
+      bio: row.experience
+    });
+  }
+
+  return listings.map((listing) => ({
+    ...listing,
+    images: imagesByListing[listing.id] || [],
+    documents: documentsByListing[listing.id] || [],
+    team: teamByListing[listing.id] || []
+  }));
+};
+
 /**
  * GET /api/listings
  * Get all listings with optional filters
@@ -29,44 +92,8 @@ router.get('/', async (req, res) => {
           l.founder_id,
           (SELECT u.id FROM users u WHERE u.email = l.founder_email LIMIT 1),
           (SELECT u.id FROM users u WHERE u.email = 'investrwanda@gmail.com' LIMIT 1)
-        ) as founder_id,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'id', li.id,
-              'url', li.image_url,
-              'isPrimary', li.is_primary
-            )
-          ) FILTER (WHERE li.id IS NOT NULL),
-          '[]'
-        ) as images,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'id', ld.id,
-              'type', ld.document_type,
-              'url', ld.document_url,
-              'fileName', ld.file_name,
-              'fileSize', ld.file_size
-            )
-          ) FILTER (WHERE ld.id IS NOT NULL),
-          '[]'
-        ) as documents,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'name', ltm.name,
-              'role', ltm.role,
-              'avatar', ltm.image_url,
-              'bio', ltm.experience
-            )
-          ) FILTER (WHERE ltm.id IS NOT NULL),
-          '[]'
-        ) as team
+        ) as founder_id
       FROM listings l
-      LEFT JOIN listing_images li ON l.id = li.listing_id
-      LEFT JOIN listing_documents ld ON l.id = ld.listing_id
-      LEFT JOIN listing_team_members ltm ON l.id = ltm.listing_id
       WHERE 1=1
     `;
 
@@ -104,14 +131,15 @@ router.get('/', async (req, res) => {
       paramCount++;
     }
 
-    query += ` GROUP BY l.id ORDER BY l.created_at DESC`;
+    query += ` ORDER BY l.created_at DESC`;
 
     const result = await pool.query(query, params);
+    const hydratedListings = await hydrateListings(pool, result.rows);
 
     res.json({
       success: true,
-      count: result.rows.length,
-      listings: result.rows
+      count: hydratedListings.length,
+      listings: hydratedListings
     });
   } catch (error) {
     console.error('Error fetching listings:', error);
@@ -140,46 +168,9 @@ router.get('/:id', async (req, res) => {
           l.founder_id,
           (SELECT u.id FROM users u WHERE u.email = l.founder_email LIMIT 1),
           (SELECT u.id FROM users u WHERE u.email = 'investrwanda@gmail.com' LIMIT 1)
-        ) as founder_id,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'id', li.id,
-              'url', li.image_url,
-              'isPrimary', li.is_primary
-            )
-          ) FILTER (WHERE li.id IS NOT NULL),
-          '[]'
-        ) as images,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'id', ld.id,
-              'type', ld.document_type,
-              'url', ld.document_url,
-              'fileName', ld.file_name,
-              'fileSize', ld.file_size
-            )
-          ) FILTER (WHERE ld.id IS NOT NULL),
-          '[]'
-        ) as documents,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'name', ltm.name,
-              'role', ltm.role,
-              'avatar', ltm.image_url,
-              'bio', ltm.experience
-            )
-          ) FILTER (WHERE ltm.id IS NOT NULL),
-          '[]'
-        ) as team
+        ) as founder_id
       FROM listings l
-      LEFT JOIN listing_images li ON l.id = li.listing_id
-      LEFT JOIN listing_documents ld ON l.id = ld.listing_id
-      LEFT JOIN listing_team_members ltm ON l.id = ltm.listing_id
       WHERE l.id = $1
-      GROUP BY l.id
     `;
 
     const result = await pool.query(query, [id]);
@@ -191,9 +182,11 @@ router.get('/:id', async (req, res) => {
       });
     }
 
+    const [hydratedListing] = await hydrateListings(pool, result.rows);
+
     res.json({
       success: true,
-      listing: result.rows[0]
+      listing: hydratedListing
     });
   } catch (error) {
     console.error('Error fetching listing:', error);
@@ -708,30 +701,19 @@ router.get('/founder/:founderId', async (req, res) => {
           l.founder_id,
           (SELECT u.id FROM users u WHERE u.email = l.founder_email LIMIT 1),
           (SELECT u.id FROM users u WHERE u.email = 'investrwanda@gmail.com' LIMIT 1)
-        ) as founder_id,
-        COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object(
-              'id', li.id,
-              'url', li.image_url,
-              'isPrimary', li.is_primary
-            )
-          ) FILTER (WHERE li.id IS NOT NULL),
-          '[]'
-        ) as images
+        ) as founder_id
       FROM listings l
-      LEFT JOIN listing_images li ON l.id = li.listing_id
       WHERE l.founder_id = $1
-      GROUP BY l.id
       ORDER BY l.created_at DESC
     `;
 
     const result = await pool.query(query, [founderId]);
+    const hydratedListings = await hydrateListings(pool, result.rows);
 
     res.json({
       success: true,
-      count: result.rows.length,
-      listings: result.rows
+      count: hydratedListings.length,
+      listings: hydratedListings
     });
   } catch (error) {
     console.error('Error fetching founder listings:', error);
