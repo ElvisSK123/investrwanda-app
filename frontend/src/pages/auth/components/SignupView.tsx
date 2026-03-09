@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { authService } from '../../../services/authService';
 import { UserRole, User } from '../../../types';
-import { MapPin, User as UserIcon, Briefcase, Mail, Building, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { MapPin, User as UserIcon, Briefcase, Mail, Building, ArrowLeft, ArrowRight, CheckCircle, Eye, EyeOff, Lock } from 'lucide-react';
 import { COUNTRIES } from '../../../utils/countries';
 import { ConfirmModal } from '../../../components/ConfirmModal';
 // ... existing imports ...
@@ -18,6 +18,7 @@ interface SignupViewProps {
 const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComplete, initialRole, isFounderPort }) => {
   const [step, setStep] = useState(1);
   const [showCountryList, setShowCountryList] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRole>(isFounderPort ? UserRole.ENTREPRENEUR : (initialRole || UserRole.INVESTOR));
   const [formData, setFormData] = useState({
     fullName: '',
@@ -249,14 +250,24 @@ const SignupView: React.FC<SignupViewProps> = ({ onSwitchToLogin, onSignupComple
               value={formData.phone}
               onChange={handleInputChange}
             />
-            <input
-              name="password"
-              type="password"
-              placeholder="Password"
-              className="w-full bg-white/5 border border-white/10 rounded-2xl py-2.5 px-4 text-white text-sm"
-              value={formData.password}
-              onChange={handleInputChange}
-            />
+            <div className="relative group">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 group-focus-within:text-blue-300 transition-colors" />
+              <input
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                className="w-full bg-white/5 border border-white/10 rounded-2xl py-2.5 pl-10 pr-12 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:bg-white/10 transition-all"
+                value={formData.password}
+                onChange={handleInputChange}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-400 hover:text-blue-300 transition-colors p-1"
+              >
+                {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button
