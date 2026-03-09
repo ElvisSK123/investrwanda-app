@@ -1084,10 +1084,7 @@ const InvestorDashboard: React.FC = () => {
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => {
-                          const backUrl = window.location.hostname === 'localhost' ? '/explore' : '/';
-                          if (window.location.pathname !== backUrl) {
-                            navigate(backUrl);
-                          }
+                          navigate('/explore');
                           setSelectedOpportunity(null);
                         }}
                         className="mr-4 flex items-center text-white/80 hover:text-white transition-all font-bold group text-[10px] tracking-wider bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10"
