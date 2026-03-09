@@ -153,7 +153,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
-                                    <span className="text-5xl font-extrabold text-slate-400">
+                                    <span className="text-5xl font-bold text-slate-400">
                                         {(user?.email || (user?.name || 'U')).charAt(0).toUpperCase()}
                                     </span>
                                 )}
@@ -164,7 +164,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                         <div className="flex-1 w-full">
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-slide-up">
                                 <div>
-                                    <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight mb-6">{user?.full_name || user?.name}</h1>
+                                    <h1 className="text-4xl font-bold text-slate-900 tracking-tight mb-6">{user?.full_name || user?.name}</h1>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
                                         <div className="flex flex-col group">
@@ -176,7 +176,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                             <span className="text-sm font-bold text-slate-900">{user?.phone || 'N/A'}</span>
                                         </div>
                                         <div className="flex flex-col group">
-                                            <span className="text-xs font-bold text-slate-400 tracking-wider mb-1">Location</span>
+                                            <span className="text-xs font-bold text-slate-400 mb-1">Location</span>
                                             <span className="text-sm font-bold text-slate-900">{user?.location || 'Kigali, Rwanda'}</span>
                                         </div>
                                     </div>
@@ -217,7 +217,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                 <div className="min-h-[400px]">
                     {activeTab === 'activity' && (
                         <div className="animate-slide-up space-y-8 max-w-4xl">
-                            <h3 className="text-xl font-extrabold text-slate-900 tracking-tight mb-6">Recent Activity</h3>
+                            <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-6">Recent Activity</h3>
                             <div className="relative border-l-2 border-slate-100 ml-3 space-y-8 pl-8 pb-4">
                                 {unifiedActivities.length > 0 ? unifiedActivities.map((item, idx) => (
                                     <div key={idx} className="relative">
@@ -250,7 +250,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                     {activeTab === 'history' && (
                         <div className="animate-slide-up">
                             <div className="flex justify-between items-center mb-6">
-                                <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">Deal History</h3>
+                                <h3 className="text-xl font-bold text-slate-900 tracking-tight">Deal History</h3>
                                 <div className="text-xs font-bold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg flex items-center gap-2">
                                     <History className="w-3.5 h-3.5" />
                                     Total: {investments.length} Deals
@@ -269,7 +269,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                             >
                                                 <div className="flex items-center gap-4">
                                                     <div className="relative shrink-0">
-                                                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-600 font-extrabold text-sm shrink-0 group-hover:scale-105 transition-transform overflow-hidden border border-slate-100 shadow-inner text-center leading-[48px]">
+                                                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-600 font-bold text-sm shrink-0 group-hover:scale-105 transition-transform overflow-hidden border border-slate-100 shadow-inner text-center leading-[48px]">
                                                             {opp?.thumbnail ? (
                                                                 <img src={opp.thumbnail} alt={deal.listing_title} className="w-full h-full object-cover" />
                                                             ) : (
@@ -279,11 +279,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 
                                                     </div>
                                                     <div className="min-w-0 pr-6">
-                                                        <div className="font-extrabold text-slate-900 text-[15px] tracking-tight mb-0.5 group-hover:text-blue-600 transition-colors whitespace-nowrap">{deal.listing_title || ''}</div>
+                                                        <div className="font-bold text-slate-900 text-[15px] tracking-tight mb-0.5 group-hover:text-blue-600 transition-colors whitespace-nowrap">{deal.listing_title || ''}</div>
                                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-500 whitespace-nowrap">
                                                             <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {new Date(deal.confirmed_at || deal.created_at).toLocaleDateString()}</span>
                                                             <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                                                            <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded tracking-wider">{deal.payment_method}</span>
+                                                            <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded">{deal.payment_method}</span>
                                                             {opp && (
                                                                 <>
                                                                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
@@ -295,11 +295,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                 </div>
                                                 <div className="flex items-center gap-6 mt-3 md:mt-0">
                                                     <div className="text-left shrink-0">
-                                                        <div className="text-[15px] font-black text-slate-900 leading-tight tracking-tight">{formatCurrency(deal.amount)}</div>
-                                                        <div className="text-[10px] font-bold text-slate-400 tracking-widest leading-none">Invested</div>
+                                                        <div className="text-[15px] font-bold text-slate-900 leading-tight tracking-tight">{formatCurrency(deal.amount)}</div>
+                                                        <div className="text-[10px] font-bold text-slate-400 leading-none">Invested</div>
                                                     </div>
                                                     <div className="relative shrink-0 text-center">
-                                                        <div className={`px-3 py-1.5 rounded-lg text-[10px] font-black tracking-widest border ${deal.status?.toLowerCase() === 'completed' || deal.status?.toLowerCase() === 'approved'
+                                                        <div className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border ${deal.status?.toLowerCase() === 'completed' || deal.status?.toLowerCase() === 'approved'
                                                             ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
                                                             : 'bg-blue-50 text-blue-600 border-blue-100'
                                                             }`}>
@@ -342,7 +342,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 via-slate-900/10 to-transparent z-10"></div>
                                                 <div className="relative z-20 flex flex-col h-full">
                                                     <div className="pt-4 px-4 flex justify-between items-start">
-                                                        <span className="bg-blue-600/90 backdrop-blur-md text-[8px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-lg text-white border border-blue-400/30">
+                                                        <span className="bg-blue-600/90 backdrop-blur-md text-[8px] font-bold px-2.5 py-1 rounded-lg text-white border border-blue-400/30">
                                                             {opt.sector}
                                                         </span>
                                                         <button
@@ -355,21 +355,21 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 
                                                     <div className="mt-auto p-4 space-y-3">
                                                         <div>
-                                                            <div className="text-[9px] font-extrabold text-blue-400 uppercase tracking-[0.2em] mb-1 flex items-center">
+                                                            <div className="text-[9px] font-bold text-blue-400 mb-1 flex items-center">
                                                                 <MapPin className="w-3 h-3 mr-1" /> {opt.location.district}
                                                             </div>
-                                                            <h3 className="font-extrabold text-[0.95rem] leading-tight tracking-tight text-white line-clamp-1 group-hover:text-blue-200 transition-colors">
+                                                            <h3 className="font-bold text-[0.95rem] leading-tight tracking-tight text-white line-clamp-1 group-hover:text-blue-200 transition-colors">
                                                                 {opt.title}
                                                             </h3>
                                                         </div>
                                                         <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3">
                                                             <div>
-                                                                <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest block mb-0.5">Target</span>
-                                                                <span className="text-[0.95rem] font-extrabold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
+                                                                <span className="text-[8px] font-bold text-slate-400 block mb-0.5">Target</span>
+                                                                <span className="text-[0.95rem] font-bold text-white tracking-tighter">{formatCurrency(opt.fundingNeeded)}</span>
                                                             </div>
                                                             <div className="text-right">
-                                                                <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest block mb-0.5">ROI</span>
-                                                                <span className="text-[0.95rem] font-extrabold text-emerald-400 tracking-tighter">
+                                                                <span className="text-[8px] font-bold text-slate-400 block mb-0.5">ROI</span>
+                                                                <span className="text-[0.95rem] font-bold text-emerald-400 tracking-tighter">
                                                                     {opt.roi.split(' ')[0].includes('%') ? opt.roi.split(' ')[0] : `${opt.roi.split(' ')[0]}%`}
                                                                 </span>
                                                             </div>
@@ -398,17 +398,17 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                     {activeTab === 'meetings' && (
                         <div className="animate-slide-up">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                                <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">Meetings Schedule</h3>
+                                <h3 className="text-xl font-bold text-slate-900 tracking-tight">Meetings Schedule</h3>
                                 <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl w-fit">
                                     <button
                                         onClick={() => setActiveMeetingTab('active')}
-                                        className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${activeMeetingTab === 'active' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                        className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${activeMeetingTab === 'active' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                                     >
                                         Active
                                     </button>
                                     <button
                                         onClick={() => setActiveMeetingTab('past')}
-                                        className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${activeMeetingTab === 'past' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                                        className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${activeMeetingTab === 'past' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                                     >
                                         Past
                                     </button>
@@ -432,7 +432,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                             {activeMeetingTab === 'past' ? <History className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
                                                         </div>
                                                         <div className="min-w-0 pr-6">
-                                                            <div className="font-extrabold text-slate-900 text-[15px] tracking-tight leading-none mb-1.5 whitespace-nowrap">{meeting.listing_title || meeting.title}</div>
+                                                            <div className="font-bold text-slate-900 text-[15px] tracking-tight leading-none mb-1.5 whitespace-nowrap">{meeting.listing_title || meeting.title}</div>
                                                             <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-500 whitespace-nowrap">
                                                                 <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {new Date(meeting.scheduled_at).toLocaleString()}</span>
                                                                 {meeting.location && (
@@ -446,7 +446,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                                                     </div>
 
                                                     <div className="flex items-center gap-4 mt-3 md:mt-0">
-                                                        <div className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 ${meeting.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
+                                                        <div className={`px-3 py-1.5 rounded-lg text-[10px] font-bold shrink-0 ${meeting.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
                                                             meeting.status === 'cancelled' || meeting.status === 'Cancelled' ? 'bg-red-50 text-red-600 border border-red-100' :
                                                                 'bg-blue-50 text-blue-600 border border-blue-100'
                                                             }`}>
@@ -473,7 +473,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 
                                                 {activeMeetingTab === 'past' && meeting.description && (
                                                     <div className="mt-3 pt-3 border-t border-slate-50">
-                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Meeting Notes</p>
+                                                        <p className="text-[10px] font-bold text-slate-400 mb-1.5">Meeting Notes</p>
                                                         <p className="text-[12px] text-slate-600 italic bg-slate-50 p-3 rounded-lg border border-slate-100">
                                                             "{meeting.description}"
                                                         </p>

@@ -85,8 +85,6 @@ export const LocationTab: React.FC<Props> = ({ data }) => {
             tileLayerRef.current = L.tileLayer(TILE_LAYERS[mapStyle].url, TILE_OPTIONS)
                 .addTo(mapInstanceRef.current);
 
-            L.control.zoom({ position: 'bottomright' }).addTo(mapInstanceRef.current);
-
             const customIcon = L.divIcon({
                 className: 'custom-div-icon',
                 html: markerHtml,
@@ -183,52 +181,6 @@ export const LocationTab: React.FC<Props> = ({ data }) => {
                             <div ref={mapContainerRef} className="w-full h-full" style={{ minHeight: 320 }}></div>
                         ) : (
                             <div className="text-slate-400 text-sm font-medium">Map coordinates not available</div>
-                        )}
-
-                        {data.location.coords && (
-                            <>
-                                {/* Recenter button */}
-                                <div className="absolute top-3 right-3 z-[1000]">
-                                    <button
-                                        onClick={() => mapInstanceRef.current?.setView([data.location.coords!.lat, data.location.coords!.lng], 16)}
-                                        className="bg-white p-2 rounded-lg shadow-md hover:bg-blue-50 transition-colors group"
-                                        title="Recenter Map"
-                                    >
-                                        <svg className="w-5 h-5 text-gray-600 group-hover:text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                {/* Map style picker */}
-                                <div className="absolute bottom-3 left-3 z-[1000]">
-                                    <div className="relative">
-                                        <button
-                                            onClick={() => setShowStylePicker(prev => !prev)}
-                                            className="bg-white px-3 py-1.5 rounded-lg shadow-md text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1.5"
-                                        >
-                                            <span>{TILE_LAYERS[mapStyle].icon}</span>
-                                            <span>{TILE_LAYERS[mapStyle].label}</span>
-                                            <svg className="w-3 h-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
-                                        </button>
-                                        {showStylePicker && (
-                                            <div className="absolute bottom-full left-0 mb-1 bg-white rounded-lg shadow-lg border border-gray-100 overflow-hidden">
-                                                {(Object.keys(TILE_LAYERS) as MapStyle[]).map(style => (
-                                                    <button
-                                                        key={style}
-                                                        onClick={() => { setMapStyle(style); setShowStylePicker(false); }}
-                                                        className={`w-full px-4 py-2 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap ${mapStyle === style ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'
-                                                            }`}
-                                                    >
-                                                        <span>{TILE_LAYERS[style].icon}</span>
-                                                        <span>{TILE_LAYERS[style].label}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </>
                         )}
                     </div>
                 </div>
