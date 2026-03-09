@@ -1070,13 +1070,14 @@ const InvestorDashboard: React.FC = () => {
             /* INVESTMENT OPPORTUNITY DETAILS PAGE (NEW DESIGN) */
             <div className="min-h-screen pb-32 bg-gray-50 animate-in fade-in duration-500">
               {/* 1. HERO SECTION */}
-              <div className="relative h-[45vh] sm:h-[55vh] md:h-[65vh] min-h-[350px] sm:min-h-[450px] w-full overflow-hidden">
+              <div className="relative h-[55vh] sm:h-[60vh] md:h-[80vh] min-h-[400px] sm:min-h-[450px] w-full overflow-hidden bg-gray-900">
                 <img
                   src={selectedOpportunity.coverImage || selectedOpportunity.thumbnail}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-center"
                   alt="Hero Cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent" />
+                {/* Lighter gradient for mobile so the image is clearer, with specific adjustments for desktop */}
+                <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/10 to-transparent md:from-gray-900/80 md:via-transparent" />
 
                 <div className="absolute inset-0 container mx-auto px-4 sm:px-6 flex flex-col justify-end pb-8 sm:pb-12">
                   {/* Left Side Info - Now spans full width on all screens */}
