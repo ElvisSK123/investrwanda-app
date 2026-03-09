@@ -65,7 +65,7 @@ const FAQ: React.FC = () => {
         },
         {
             question: "How do I get started as an investor?",
-            answer: "Sign up, review project documentation, and book a meeting with the assigned project manager to discuss strategy, structure, and next steps before committing capital."
+            answer: "Sign up, review project documentation, and book a meeting with us to discuss strategy, structure, and next steps before committing capital."
         },
         {
             question: "Is Investrwanda reliable and secure?",
