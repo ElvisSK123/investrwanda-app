@@ -725,7 +725,7 @@ const InvestorDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col antialiased bg-white">
       {/* Navigation Bar - Glassmorphism Refresh */}
-      <nav className="sticky top-0 z-[100] bg-white/70 backdrop-blur-xl border-b border-white/20 px-4 py-3 sm:px-6 sm:py-4 md:px-12 flex items-center justify-between shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
+      <nav className="sticky top-0 z-[1100] bg-white/70 backdrop-blur-xl border-b border-white/20 px-4 py-3 sm:px-6 sm:py-4 md:px-12 flex items-center justify-between shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
         <div className="flex items-center gap-10">
           <div className="flex items-center space-x-2.5 cursor-pointer group shrink-0" onClick={() => navigate('/explore')}>
             <div className="w-11 h-11 bg-slate-950 rounded-xl flex items-center justify-center shadow-xl group-hover:bg-blue-600 transition-all duration-300 transform group-hover:scale-105">
@@ -1120,7 +1120,7 @@ const InvestorDashboard: React.FC = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-4">
                       <div className="flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center text-white shrink-0">
                           <Layers className="w-5 h-5" />
                         </div>
                         <div>
@@ -1129,7 +1129,7 @@ const InvestorDashboard: React.FC = () => {
                         </div>
                       </div>
                       <div className="flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center text-white shrink-0">
                           <MapPin className="w-5 h-5" />
                         </div>
                         <div>
@@ -1199,7 +1199,7 @@ const InvestorDashboard: React.FC = () => {
               </div>
 
               {/* TABS SECTION */}
-              <main className="container mx-auto px-4 sm:px-6 py-12 max-w-6xl space-y-24">
+              <div className="container mx-auto px-4 sm:px-6 py-12 max-w-6xl space-y-24">
                 {[
                   {
                     id: 'overview',
@@ -1231,7 +1231,7 @@ const InvestorDashboard: React.FC = () => {
                     {section.content}
                   </section>
                 ))}
-              </main>
+              </div>
 
               {/* 3. INVESTOR ACTION BAR (BOTTOM) */}
               <div className="container mx-auto px-4 sm:px-6 pb-0 max-w-5xl">
