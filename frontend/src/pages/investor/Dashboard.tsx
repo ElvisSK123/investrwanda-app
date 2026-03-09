@@ -1068,145 +1068,159 @@ const InvestorDashboard: React.FC = () => {
         <main className="flex-1 overflow-y-auto no-scrollbar">
           {selectedOpportunity ? (
             /* INVESTMENT OPPORTUNITY DETAILS PAGE (NEW DESIGN) */
-            <div className="min-h-screen pb-32 bg-gray-50 animate-in fade-in duration-500">
-              {/* 1. HERO SECTION */}
-              <div className="relative h-[55vh] sm:h-[60vh] md:h-[80vh] min-h-[400px] sm:min-h-[450px] w-full overflow-hidden bg-gray-900">
-                <img
-                  src={selectedOpportunity.coverImage || selectedOpportunity.thumbnail}
-                  className="w-full h-full object-cover object-center"
-                  alt="Hero Cover"
-                />
-                {/* Lighter gradient for mobile so the image is clearer, with specific adjustments for desktop */}
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/10 to-transparent md:from-gray-900/80 md:via-transparent" />
-
-                <div className="absolute inset-0 container mx-auto px-4 sm:px-6 flex flex-col justify-end pb-8 sm:pb-12">
-                  {/* Left Side Info - Now spans full width on all screens */}
-                  <div className="text-white space-y-2 sm:space-y-3 max-w-4xl">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => {
-                          navigate('/explore');
-                          setSelectedOpportunity(null);
-                        }}
-                        className="mr-4 flex items-center text-white/80 hover:text-white transition-all font-bold group text-[10px] tracking-wider bg-black/20 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10"
-                      >
-                        <ArrowLeft className="w-3 h-3 mr-2 group-hover:-translate-x-1 transition-transform" /> Back
-                      </button>
-                      <span className="bg-blue-600/90 text-[10px] font-bold tracking-wider px-2 py-1 rounded">
-                        {selectedOpportunity.type}
-                      </span>
-                      {selectedOpportunity.isVerified && (
-                        <span className="flex items-center bg-green-500/90 text-[10px] font-bold tracking-wider px-2 py-1 rounded">
-                          <CheckCircle2 className="w-3 h-3 mr-1" />
-                          Verified
-                        </span>
-                      )}
-                    </div>
-                    <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold leading-tight tracking-tight text-white drop-shadow-md">{selectedOpportunity.title}</h1>
-                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-slate-200 text-xs sm:text-sm font-bold pt-1">
-                      <div className="flex items-center text-blue-300">
-                        <Layers className="w-4 h-4 mr-1.5 opacity-80" />
-                        <span>{selectedOpportunity.sector}</span>
-                      </div>
-                      <span className="w-1.5 h-1.5 rounded-full bg-white/30 hidden sm:block"></span>
-                      <div className="flex items-center text-slate-100">
-                        <MapPin className="w-4 h-4 mr-1.5 opacity-80" />
-                        <span>{selectedOpportunity.location.district}{selectedOpportunity.location.province ? `, ${selectedOpportunity.location.province}` : ''}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. ACTION CARD SECTION (Now separate from Hero) */}
-              <div className="container mx-auto px-4 -mt-12 sm:-mt-20 md:-mt-40 relative z-30">
-                <div className="flex flex-col md:flex-row justify-end gap-8">
-                  {/* Empty space on desktop to let title show, Action Card on right */}
-                  <div className="hidden md:block flex-1" />
-
-                  {/* Right Side Card - Floating on desktop, normal flow on mobile */}
-                  <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] w-full md:w-[350px] space-y-5 animate-in slide-in-from-right-8 duration-700 border border-white">
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-start border-b border-gray-50 pb-3">
-                        <div>
-                          <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Total Capital</div>
-                          <div className="text-xl font-black text-gray-900">{formatCurrency(selectedOpportunity.totalCapitalRequired || selectedOpportunity.fundingNeeded)}</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Exp. ROI</div>
-                          <div className="text-xl font-black text-blue-600">
-                            {String(selectedOpportunity.expectedROI || selectedOpportunity.roi).includes('%')
-                              ? (selectedOpportunity.expectedROI || selectedOpportunity.roi)
-                              : `${selectedOpportunity.expectedROI || selectedOpportunity.roi}%`}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Risk Level</div>
-                          <div className={`text-sm font-black ${selectedOpportunity.riskLevel === 'Low' ? 'text-emerald-600' :
-                            selectedOpportunity.riskLevel === 'High' ? 'text-rose-600' : 'text-amber-600'
-                            }`}>{selectedOpportunity.riskLevel}</div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="pt-4 space-y-3">
-                      <button
-                        onClick={handleBookMeeting}
-                        className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-500/20 hover:scale-[1.02] transition-transform flex items-center justify-center"
-                      >
-                        <Calendar className="w-5 h-5 mr-2" />
-                        Book Meeting
-                      </button>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          placeholder="Ask a question..."
-                          className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-12 font-medium"
-                          value={messageInput}
-                          onChange={(e) => setMessageInput(e.target.value)}
+            <div className="min-h-screen pb-32 bg-gradient-to-br from-blue-50 via-white to-blue-50 animate-in fade-in duration-500">
+              <div className="container mx-auto px-4 sm:px-6 pt-8 sm:pt-16 pb-12">
+                <div className="flex flex-col lg:flex-row gap-8 lg:gap-16 items-start">
+                  
+                  {/* LEFT SIDE: Poster Image Card */}
+                  <div className="w-full lg:w-[420px] shrink-0">
+                    <div className="relative group">
+                      <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-[2rem] blur opacity-20 group-hover:opacity-30 transition duration-1000 group-hover:duration-200"></div>
+                      <div className="relative aspect-[3/4] rounded-[1.8rem] overflow-hidden shadow-2xl bg-white border border-white/20">
+                        <img
+                          src={selectedOpportunity.coverImage || selectedOpportunity.thumbnail}
+                          className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
+                          alt="Opportunity Poster"
                         />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"></div>
+                        
+                        {/* Back Button Overlay */}
                         <button
-                          onClick={handleSendMessage}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600 hover:scale-110 transition-transform"
+                          onClick={() => {
+                            navigate('/explore');
+                            setSelectedOpportunity(null);
+                          }}
+                          className="absolute top-6 left-6 flex items-center gap-2 px-4 py-2 bg-white/90 backdrop-blur-md rounded-xl text-slate-900 text-xs font-black shadow-lg hover:bg-white transition-all transform hover:-translate-x-1"
                         >
-                          <Send className="w-5 h-5" />
+                          <ArrowLeft className="w-3.5 h-3.5" /> Back
                         </button>
                       </div>
                     </div>
                   </div>
+
+                  {/* RIGHT SIDE: Content & Details */}
+                  <div className="flex-1 space-y-8 py-4">
+                    <div className="space-y-4">
+                      <div className="inline-flex items-center px-3 py-1 bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-sm">
+                        {selectedOpportunity.type}
+                      </div>
+                      <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.1]">
+                        {selectedOpportunity.title}
+                      </h1>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-4">
+                      <div className="flex items-start gap-4 p-4 rounded-2xl bg-white/50 border border-white shadow-sm">
+                        <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                          <Layers className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Strategic Sector</div>
+                          <div className="text-base font-bold text-slate-800">{selectedOpportunity.sector}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-4 p-4 rounded-2xl bg-white/50 border border-white shadow-sm">
+                        <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 shrink-0">
+                          <MapPin className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Project Location</div>
+                          <div className="text-base font-bold text-slate-800">
+                            {selectedOpportunity.location.district}
+                            {selectedOpportunity.location.province ? `, ${selectedOpportunity.location.province}` : ''}
+                          </div>
+                          <div className="text-xs font-bold text-blue-600 mt-0.5 cursor-pointer hover:underline flex items-center">
+                            View Details <ChevronRight className="w-3 h-3 ml-0.5" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Card Inner */}
+                    <div className="bg-white rounded-[2rem] p-6 sm:p-8 shadow-xl shadow-blue-900/5 border border-white relative overflow-hidden">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-16 -mt-16 opacity-50"></div>
+                      <div className="relative z-10">
+                        <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Investment Summary</div>
+                        <div className="flex flex-wrap items-center gap-12 mb-8">
+                          <div>
+                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Needed</div>
+                            <div className="text-2xl font-black text-slate-900 tracking-tight">{formatCurrency(selectedOpportunity.totalCapitalRequired || selectedOpportunity.fundingNeeded)}</div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Expected ROI</div>
+                            <div className="text-2xl font-black text-blue-600 tracking-tight">
+                              {String(selectedOpportunity.expectedROI || selectedOpportunity.roi).includes('%')
+                                ? (selectedOpportunity.expectedROI || selectedOpportunity.roi)
+                                : `${selectedOpportunity.expectedROI || selectedOpportunity.roi}%`}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Risk Profile</div>
+                            <div className={`text-2xl font-black tracking-tight ${selectedOpportunity.riskLevel === 'Low' ? 'text-emerald-600' :
+                              selectedOpportunity.riskLevel === 'High' ? 'text-rose-600' : 'text-amber-600'
+                              }`}>{selectedOpportunity.riskLevel}</div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-4">
+                          <button
+                            onClick={handleBookMeeting}
+                            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-black text-sm shadow-xl shadow-blue-600/20 transition-all flex items-center justify-center gap-2 group"
+                          >
+                            <Calendar className="w-5 h-5 transition-transform group-hover:scale-110" />
+                            Connect & Book Meeting
+                          </button>
+                          <div className="relative flex-1">
+                            <input
+                              type="text"
+                              placeholder="Ask about this opportunity..."
+                              className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-14 font-bold text-slate-700"
+                              value={messageInput}
+                              onChange={(e) => setMessageInput(e.target.value)}
+                            />
+                            <button
+                              onClick={handleSendMessage}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white shadow-md rounded-xl flex items-center justify-center text-blue-600 hover:scale-110 transition-transform"
+                            >
+                              <Send className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* 2. MAIN CONTENT AREA (STACKED SECTIONS) */}
-              <main className="container mx-auto px-4 sm:px-6 py-8 sm:py-16 max-w-5xl space-y-12 sm:space-y-24">
-
-                {/* Section Header local component */}
+              {/* TABS SECTION */}
+              <main className="container mx-auto px-4 sm:px-6 py-12 max-w-6xl space-y-24">
                 {[
                   {
                     id: 'overview',
-                    title: "Overview",
+                    title: "Opportunity Overview",
                     content: <OverviewTab data={selectedOpportunity} />
                   },
                   {
                     id: 'financials',
-                    title: "Financial Performance",
+                    title: "Financial Analysis",
                     content: <FinancialsTab data={selectedOpportunity} />
                   },
                   {
                     id: 'media',
-                    title: "Media & Documentation",
+                    title: "Media & Case Studies",
                     content: <MediaDocsTab data={selectedOpportunity} />
                   },
                   {
                     id: 'location',
-                    title: "Location & Hub",
+                    title: "Strategic Impact Hub",
                     content: <LocationTab data={selectedOpportunity} />
                   }
                 ].map((section) => (
-                  <section key={section.id} id={section.id} className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                    <div className="mb-8 pb-4 border-b border-gray-100">
-                      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{section.title}</h2>
+                  <section key={section.id} id={section.id} className="animate-in fade-in slide-in-from-bottom-8 duration-1000">
+                    <div className="mb-10 flex items-center gap-4">
+                      <div className="h-px flex-1 bg-blue-100"></div>
+                      <h2 className="text-2xl font-black text-slate-900 tracking-tight uppercase whitespace-nowrap">{section.title}</h2>
+                      <div className="h-px flex-1 bg-blue-100"></div>
                     </div>
                     {section.content}
                   </section>
