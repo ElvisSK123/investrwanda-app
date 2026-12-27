@@ -1,5 +1,7 @@
 # InvestRwanda 🇷🇼
 
+🔗 **Live website**: https://investrwanda.vercel.app
+
 InvestRwanda is investment marketplace designed to connect global capital with Rwanda’s most promising industrial, tech, and economic opportunities. The platform provides a transparent, secure, and professionally structured environment for investors and entrepreneurs to collaborate on the nation's renaissance.
 
 ## 🚀 Key Features
